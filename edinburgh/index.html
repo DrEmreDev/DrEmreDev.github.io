@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Old Waverley Yürüme Haritası</title>
+<style>
+/* Plan: şehir tabelası hissi. Harita uygulamanın kalbi; telefonda üstte, altında sekmeler. Masaüstünde harita solda, panel sağda. */
+:root{
+  --bg:#eceee9; --surface:#ffffff; --ink:#1d2328; --muted:#5b646d; --line:#d6d9d2;
+  --land:#f5f4ef; --park:#d3e2c6; --park-ink:#5d7a50; --rock:#d9d2c3; --street:#ffffff; --street-edge:#cfccc0;
+  --mile:#ead9b4; --mile-edge:#cdb98f; --path:#a99b7c; --rail:#a7abb1; --water:#b9d5e5;
+  --accent:#1f4e79; --ring:rgba(31,78,121,.30); --me:#1a73e8; --me-halo:rgba(26,115,232,.16);
+  --c-tarih:#3d5f8f; --c-film:#b3374a; --c-hp:#9a6a08; --c-helal:#1d7a4c; --c-cami:#0e6f7d; --c-ihtiyac:#7a4f9a; --c-ulasim:#4a5868; --c-hotel:#1d2328;
+  --marker-text:#ffffff; --good:#1d7a4c; --warn:#a15c00;
+  --font-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111417; --surface:#1a1e22; --ink:#e7e9eb; --muted:#9ba4ac; --line:#2b3137;
+    --land:#191d21; --park:#213128; --park-ink:#8db07f; --rock:#3a3630; --street:#2c3237; --street-edge:#3a4248;
+    --mile:#4b4230; --mile-edge:#6a5c40; --path:#7d7058; --rail:#5a6067; --water:#1e3a4b;
+    --accent:#86b8ea; --ring:rgba(134,184,234,.28); --me:#5aa2ff; --me-halo:rgba(90,162,255,.18);
+    --c-tarih:#86a7da; --c-film:#e7788a; --c-hp:#e2ad45; --c-helal:#5cc58f; --c-cami:#4fc0cf; --c-ihtiyac:#b896dc; --c-ulasim:#a3b1c2; --c-hotel:#e7e9eb;
+    --marker-text:#101316; --good:#5cc58f; --warn:#f0a94a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111417; --surface:#1a1e22; --ink:#e7e9eb; --muted:#9ba4ac; --line:#2b3137;
+  --land:#191d21; --park:#213128; --park-ink:#8db07f; --rock:#3a3630; --street:#2c3237; --street-edge:#3a4248;
+  --mile:#4b4230; --mile-edge:#6a5c40; --path:#7d7058; --rail:#5a6067; --water:#1e3a4b;
+  --accent:#86b8ea; --ring:rgba(134,184,234,.28); --me:#5aa2ff; --me-halo:rgba(90,162,255,.18);
+  --c-tarih:#86a7da; --c-film:#e7788a; --c-hp:#e2ad45; --c-helal:#5cc58f; --c-cami:#4fc0cf; --c-ihtiyac:#b896dc; --c-ulasim:#a3b1c2; --c-hotel:#e7e9eb;
+  --marker-text:#101316; --good:#5cc58f; --warn:#f0a94a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.page{max-width:1280px;margin:0 auto;padding:14px 14px 40px;display:grid;gap:12px}
+header{display:grid;gap:6px}
+.kicker{margin:0;font-family:var(--font-display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px;color:var(--muted)}
+h1{margin:0;font-family:var(--font-display);font-weight:700;font-size:clamp(26px,4vw,38px);line-height:1.05;text-wrap:balance}
+h2{font-family:var(--font-display);font-weight:600;font-size:20px;margin:0;text-wrap:balance}
+h3{font-family:var(--font-display);font-weight:700;font-size:19px;margin:0}
+.statusrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.pill .d{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.on{color:var(--ink)} .pill.on .d{background:var(--good)}
+.pill.rec.on .d{background:#d0342c;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.35}}
+button{font:inherit}
+.btn{font-size:14.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.danger{color:#c0392b;border-color:color-mix(in srgb,#c0392b 50%,var(--line))}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{font-size:14px;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+button:focus-visible,a:focus-visible,.mk:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:14px;align-items:start}
+.mapwrap{position:relative;height:min(80vh,740px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--land)}
+#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map.dragging{cursor:grabbing}
+#map.picking{cursor:crosshair}
+.mapbtns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.mapbtns button{font-size:14px;font-weight:600;min-width:42px;height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.14);display:grid;place-items:center}
+.mapbtns button.on{background:var(--me);border-color:var(--me);color:#fff}
+.mapbtns svg{width:20px;height:20px}
+.navbar{position:absolute;left:10px;right:62px;top:10px;z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:10px 12px;display:none;grid-template-columns:56px 1fr auto;gap:12px;align-items:center}
+.navbar.show{display:grid}
+.navarrow{width:56px;height:56px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+.navarrow svg{width:36px;height:36px;transition:transform .25s ease}
+.navtxt{min-width:0}
+.navmain{font-family:var(--font-display);font-weight:700;font-size:21px;line-height:1.1}
+.navsub{font-size:13.5px;color:var(--muted);margin-top:2px}
+.navbar .btn{min-height:36px;padding:6px 10px}
+.mapnote{position:absolute;left:10px;bottom:10px;right:62px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--muted);z-index:2;pointer-events:none}
+.mapnote > span{background:color-mix(in srgb,var(--surface) 90%,transparent);padding:5px 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px}
+.ringkey{width:16px;height:16px;border-radius:50%;border:1.5px dashed var(--accent);display:inline-block}
+#scalebar{display:inline-block;height:6px;border:1.5px solid var(--ink);border-top:none}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:54px;z-index:5;background:var(--ink);color:var(--surface);font-size:14px;padding:8px 14px;border-radius:10px;max-width:calc(100% - 30px);display:none}
+.toast.show{display:block}
+.replaybar{position:absolute;left:10px;right:62px;top:10px;z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:none;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.replaybar.show{display:flex}
+.replaybar .clock{font-family:var(--font-display);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.replaybar input[type=range]{flex:1;min-width:60px}
+svg text{font-family:var(--font-body)}
+.mk{cursor:pointer}
+.mk .glyph{font-size:10.5px;font-weight:700;fill:var(--marker-text);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.mk .mlabel{display:none;font-size:12.5px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.mk.lbl .mlabel{display:block}
+.mk .halo{opacity:0;fill:none;stroke:var(--accent);stroke-width:2.5}
+.mk.sel .halo{opacity:1}
+.mk.dim{opacity:.14;pointer-events:none}
+.mk .ntag{display:none}
+.mk.near .ntag{display:block}
+.far .mk.near .ntag{display:none}
+.tagbg{fill:var(--surface);stroke:var(--line);stroke-width:1}
+.tagtx{font-size:10.5px;font-weight:600;fill:var(--ink);dominant-baseline:central;font-variant-numeric:tabular-nums}
+.slabel{font-size:11px;font-weight:600;fill:var(--muted);letter-spacing:.05em;paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none}
+.slabel.minor{display:none}
+.zin .slabel.minor{display:block}
+.plabel{font-size:12px;font-style:italic;fill:var(--park-ink);pointer-events:none}
+.rlabel{font-size:11px;font-weight:600;fill:var(--accent);paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none;font-variant-numeric:tabular-nums}
+.side{display:grid;gap:12px;align-content:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 10%,transparent);border-radius:999px;padding:3px 10px}
+.dname{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.1;margin:0;text-wrap:balance}
+.dname small{font-family:var(--font-body);font-weight:500;font-size:14.5px;color:var(--muted)}
+.dist{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.mchip{font-family:var(--font-display);font-weight:700;font-size:20px;line-height:1;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:8px;padding:6px 9px;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:14px}
+.films{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.films li{font-size:14.5px;position:relative;padding-left:16px}
+.films li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--c-film)}
+.note{margin:0;font-size:14.5px}
+.src{margin:0;font-size:12.5px;color:var(--muted)}
+.facts{margin:0;padding-left:18px;font-size:14.5px;display:grid;gap:3px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+a.lnk{font-weight:600;color:var(--accent);text-decoration:none;font-size:14.5px}
+a.lnk:hover{text-decoration:underline}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;overflow-x:auto}
+.tabs button{flex:1;white-space:nowrap;border:none;background:none;color:var(--muted);font-weight:600;font-size:14.5px;padding:8px 10px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
+.panel{display:none;gap:10px}
+.panel.show{display:grid}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.list button{width:100%;text-align:left;background:none;border:none;color:var(--ink);padding:8px 10px;border-radius:9px;cursor:pointer;display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center}
+.list button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.list button[aria-current="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.lic{width:24px;height:24px;border-radius:50%;background:var(--c);color:var(--marker-text);font-size:11px;font-weight:700;display:grid;place-items:center}
+.lname{font-size:15px;font-weight:500;line-height:1.25;min-width:0}
+.lname small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.lmeta{display:flex;gap:4px}
+.mini{font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini.t{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+.origin{font-size:13.5px;color:var(--muted);margin:0}
+.plan{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.plan ol{margin:0;padding-left:20px;font-size:14.5px;display:grid;gap:2px}
+.plan ol small{color:var(--muted)}
+.days{display:grid;gap:8px}
+.day{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.day .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.day .visited{font-size:13.5px;color:var(--muted)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat div{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-family:var(--font-display);font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--muted)}
+.help{font-size:14.5px;display:grid;gap:6px}
+.help ol,.help ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.warnbox{border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 9%,transparent);border-radius:12px;padding:10px 12px;font-size:14px}
+textarea{width:100%;min-height:80px;font:12px/1.3 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+footer{font-size:12.5px;color:var(--muted);display:grid;gap:4px}
+footer a{color:var(--muted)}
+@media (max-width:860px){
+  .main{grid-template-columns:1fr}
+  .mapwrap{height:62vh;min-height:360px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="kicker">Edinburgh · yürüyüş, navigasyon ve gezi kaydı</p>
+    <h1>Old Waverley'den yürüme haritası</h1>
+    <div class="statusrow" aria-live="polite">
+      <span class="pill" id="pGps"><span class="d"></span><span>Konum kapalı</span></span>
+      <span class="pill" id="pCompass"><span class="d"></span><span>Pusula kapalı</span></span>
+      <span class="pill rec" id="pRec"><span class="d"></span><span>Kayıt beklemede</span></span>
+      <button class="btn primary" id="bStart">Konumumu aç</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="mapwrap" id="mapwrap">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Edinburgh merkezinin şematik sokak haritası"></svg>
+      <div class="navbar" id="navbar" aria-live="polite">
+        <div class="navarrow" aria-hidden="true"><svg viewBox="-20 -20 40 40" id="navArrow"><path d="M0,-15 L10,11 L0,5 L-10,11 Z" fill="#fff"/></svg></div>
+        <div class="navtxt"><div class="navmain" id="navMain">Rota</div><div class="navsub" id="navSub"></div></div>
+        <div style="display:grid;gap:6px"><button class="btn" id="bNavNext" hidden>Devam</button><button class="btn" id="bNavStop">Bitir</button></div>
+      </div>
+      <div class="replaybar" id="replaybar">
+        <button class="btn" id="bRpPlay" aria-label="Oynat veya duraklat">❚❚</button>
+        <span class="clock" id="rpClock">--:--</span>
+        <input type="range" id="rpSlider" min="0" max="1000" value="0" aria-label="Oynatma konumu">
+        <button class="btn" id="bRpClose" aria-label="Oynatmayı kapat">✕</button>
+      </div>
+      <div class="mapbtns">
+        <button id="bLocate" aria-label="Konumuma git ve takip et" title="Konumuma git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+        <button id="bCompass" aria-label="Pusulayı aç" title="Pusula (bakış yönü)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 6l3 8-3-2-3 2z" fill="currentColor"/></svg></button>
+        <button id="bZin" aria-label="Yakınlaştır">+</button>
+        <button id="bZout" aria-label="Uzaklaştır">−</button>
+        <button id="bCenter" aria-label="Merkezi göster" title="Merkez">M</button>
+        <button id="bPick" aria-label="Konumu haritada elle seç" title="Konumu elle seç"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-6.1-6-11a6 6 0 0 1 12 0c0 4.9-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></button>
+      </div>
+      <div class="mapnote">
+        <span><span class="ringkey"></span>5 dk halkaları</span>
+        <span><span id="scalebar"></span><span id="scaletext">200 m</span></span>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+
+    <aside class="side">
+      <section class="card" id="detail" aria-live="polite"></section>
+      <div class="tabs" role="tablist" aria-label="Bölümler">
+        <button role="tab" id="t-near" aria-selected="true" aria-controls="p-near">Yakınımda</button>
+        <button role="tab" id="t-plan" aria-selected="false" aria-controls="p-plan">Gün planı</button>
+        <button role="tab" id="t-trip" aria-selected="false" aria-controls="p-trip">Gezi kaydı</button>
+        <button role="tab" id="t-info" aria-selected="false" aria-controls="p-info">Bilgi</button>
+      </div>
+
+      <section class="card panel show" role="tabpanel" id="p-near" aria-labelledby="t-near">
+        <div class="chips" id="filters"></div>
+        <p class="origin" id="originNote"></p>
+        <ol class="list" id="list"></ol>
+      </section>
+
+      <section class="card panel" role="tabpanel" id="p-plan" aria-labelledby="t-plan">
+        <div id="plans" style="display:grid;gap:10px"></div>
+      </section>
+
+      <section class="card panel" role="tabpanel" id="p-trip" aria-labelledby="t-trip">
+        <div class="stat" id="tripStats"></div>
+        <div class="actions">
+          <button class="btn" id="bRec">Kaydı duraklat</button>
+          <button class="btn" id="bWake">Ekran açık kalsın</button>
+          <button class="btn" id="bDemo">Örnek günü oynat</button>
+        </div>
+        <p class="note" id="tripNote"></p>
+        <div class="days" id="days"></div>
+        <h2>Yedekle</h2>
+        <div class="actions">
+          <button class="btn" id="bGpx">GPX indir</button>
+          <button class="btn" id="bJson">Yedek indir (JSON)</button>
+          <button class="btn" id="bCopy">Panoya kopyala</button>
+          <label class="btn" for="fImport" style="cursor:pointer">Yedeği geri yükle</label>
+          <input type="file" id="fImport" accept=".json,.gpx,application/json,application/gpx+xml" hidden>
+          <button class="btn danger" id="bClear">Kaydı sil</button>
+        </div>
+        <textarea id="copyArea" hidden aria-label="Kopyalanacak yedek verisi" readonly></textarea>
+      </section>
+
+      <section class="card panel" role="tabpanel" id="p-info" aria-labelledby="t-info">
+        <div class="help" id="infoBody"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    <p>Sokaklar şematik çizimdir; adım adım kesin tarif için yer kartındaki Google Maps bağlantısını kullanın. Yürüme süreleri sokak ağı üzerinden saatte 4,6 km tempoyla hesaplanır, merdiven ve yokuşlar için ek süre eklenir.</p>
+    <p>Konum kaydınız yalnızca bu telefonun tarayıcısında saklanır, hiçbir sunucuya gönderilmez.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ============ projeksiyon ============ */
+var LAT0=55.9605, LON0=-3.2260, COS=Math.cos(55.95*Math.PI/180), MX=COS*111320, MY=110570;
+function P(lat,lon){return [(lon-LON0)*MX,(LAT0-lat)*MY];}
+function unP(x,y){return [LAT0-y/MY, x/MX+LON0];}
+var PACE=4.6*1000/60; // metre/dk
+var NS="http://www.w3.org/2000/svg";
+var reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var TZ="Europe/London";
+
+/* ============ kategoriler ============ */
+var CATS={
+  tarih:{label:"Tarihi yerler",short:"Tarihi",color:"var(--c-tarih)",g:"T"},
+  film:{label:"Film mekânları",short:"Film",color:"var(--c-film)",g:"F"},
+  hp:{label:"Harry Potter",short:"Harry Potter",color:"var(--c-hp)",g:"P"},
+  helal:{label:"Helal yemek",short:"Helal",color:"var(--c-helal)",g:"fork"},
+  cami:{label:"Cami",short:"Cami",color:"var(--c-cami)",g:"moon"},
+  ihtiyac:{label:"Market, eczane, WC",short:"İhtiyaç",color:"var(--c-ihtiyac)",g:"i"},
+  ulasim:{label:"Ulaşım",short:"Ulaşım",color:"var(--c-ulasim)",g:"U"}
+};
+var FILTER_ORDER=["all","tarih","film","hp","helal","cami","ihtiyac","ulasim"];
+
+/* ============ sokak ağı (yaklaşık, şematik) ============ */
+var NODES={
+ pr_we:[55.95000,-3.20740],pr_sch:[55.95035,-3.20560],pr_cas:[55.95092,-3.20260],pr_fre:[55.95144,-3.19990],pr_trm:[55.95185,-3.19777],pr_han:[55.95196,-3.19730],pr_sdv:[55.95276,-3.19350],pr_wvb:[55.95297,-3.19250],pr_sas:[55.95316,-3.19160],pr_wst:[55.95339,-3.19050],pr_end:[55.95355,-3.18975],
+ ge_w:[55.95175,-3.20630],ge_cas:[55.95227,-3.20370],ge_fre:[55.95281,-3.20100],ge_han:[55.95333,-3.19840],ge_e:[55.95416,-3.19425],
+ qu_nch:[55.95345,-3.20750],qu_cas:[55.95397,-3.20490],qu_fre:[55.95451,-3.20220],qu_han:[55.95503,-3.19960],qu_e:[55.95580,-3.19560],
+ ch_se:[55.95120,-3.20640],ch_ne:[55.95240,-3.20670],
+ sq_sw:[55.95361,-3.19405],sq_se:[55.95401,-3.19215],sq_nw:[55.95480,-3.19460],sq_ne:[55.95515,-3.19255],
+ yp_1:[55.95590,-3.18950],pic:[55.95690,-3.18640],ls_1:[55.95420,-3.18830],ls_2:[55.95530,-3.18760],
+ wl_rb:[55.95369,-3.18722],wl_st:[55.95378,-3.18450],rr_1:[55.95372,-3.18180],rr_2:[55.95330,-3.17850],ch_top:[55.95505,-3.18274],
+ cr_0:[55.95385,-3.18800],cr_1:[55.95345,-3.18700],cr_2:[55.95290,-3.18350],cr_3:[55.95255,-3.18090],
+ wvb_m:[55.95228,-3.19200],wv_c:[55.95205,-3.18960],mk_w:[55.95120,-3.19420],mk_wb:[55.95165,-3.19150],mk_cb:[55.95160,-3.19070],mk_e:[55.95185,-3.18850],mk_ee:[55.95205,-3.18660],js_1:[55.95160,-3.18520],
+ cb_1:[55.95112,-3.19012],cb_2:[55.95060,-3.18984],
+ md_1:[55.95140,-3.19650],md_2:[55.95085,-3.19565],md_top:[55.95012,-3.19470],nb_fl:[55.94990,-3.19370],rl_1:[55.94972,-3.19565],
+ rm_esp:[55.94880,-3.19860],rm_rl:[55.94905,-3.19620],rm_jt:[55.94912,-3.19530],rm_bk:[55.94945,-3.19300],rm_sg:[55.94980,-3.19100],rm_vs:[55.95005,-3.18950],rm_tr:[55.95012,-3.18775],rm_bf:[55.95032,-3.18610],rm_nb:[55.95060,-3.18440],
+ cg_ns:[55.95120,-3.18100],cg_k:[55.95180,-3.17820],cg_l:[55.95225,-3.17530],hw_t:[55.95245,-3.17350],hp_g:[55.95262,-3.17255],hw_h:[55.95160,-3.17360],
+ nbr:[55.95190,-3.18880],sb_1:[55.94860,-3.18712],sb_cs:[55.94800,-3.18680],ns_0:[55.94720,-3.18590],ns_sq:[55.94625,-3.18510],ns_2:[55.94470,-3.18380],
+ nq_w:[55.94600,-3.18600],mq:[55.94515,-3.18610],pot_n:[55.94615,-3.18760],pot_s:[55.94520,-3.18745],
+ cs_m:[55.94745,-3.19050],g4_vs:[55.94880,-3.19262],g4_eh:[55.94760,-3.19212],g4_cs:[55.94705,-3.19190],g4_bp:[55.94650,-3.19150],
+ vs_1:[55.94886,-3.19340],vs_2:[55.94840,-3.19432],gm_e:[55.94765,-3.19470],cr_m:[55.94738,-3.19330],gm_m:[55.94738,-3.19620],gm_z:[55.94718,-3.19740],gm_w:[55.94702,-3.19880],
+ cw_1:[55.94800,-3.19200],cw_2:[55.94858,-3.18790],cw_3:[55.94925,-3.18555],cw_sm:[55.94965,-3.18350],hr_1:[55.95010,-3.18100],hr_2:[55.95080,-3.17800],hr_3:[55.95110,-3.17520],
+ pk_0:[55.95110,-3.17180],pk_1:[55.94920,-3.16900],pk_2:[55.94660,-3.16600],pk_3:[55.94510,-3.16350],as_top:[55.94409,-3.16183],
+ wp_1:[55.94652,-3.20030],wp_bs:[55.94608,-3.20185],lr_ks:[55.94895,-3.20665],lr_ct:[55.94820,-3.20610],lr_ms:[55.94720,-3.20565],lr_fb:[55.94585,-3.20510],
+ ks_1:[55.94810,-3.20330],ks_2:[55.94745,-3.20060],ct_1:[55.94760,-3.20300],jt_1:[55.94745,-3.20130],jt_2:[55.94790,-3.19910],jt_3:[55.94860,-3.19690],
+ sh_1:[55.94985,-3.20890],sh_we:[55.94875,-3.21150],sh_wm:[55.94760,-3.21430],hay:[55.94640,-3.21770],hay_t:[55.94592,-3.21862],
+ ms_1:[55.94612,-3.21600],ms_g:[55.94640,-3.21380],ms_2:[55.94672,-3.21100],ms_3:[55.94700,-3.20820],gv_1:[55.94500,-3.21330],fb_bf:[55.94395,-3.21260],sc:[55.94330,-3.21282],fb_2:[55.94470,-3.20930],
+ qf_1:[55.95090,-3.20930],qf_2:[55.95170,-3.21100],qf_3:[55.95232,-3.21250],dn_br:[55.95292,-3.21420],dv_1:[55.95240,-3.21530],dv:[55.95250,-3.21640],
+ gs_1:[55.95380,-3.21080],mo_s:[55.95440,-3.20860],mo_c:[55.95530,-3.20798]
+};
+// [a, b, ad, sınıf (A ana, B sokak, C patika/merdiven), zaman katsayısı]
+var EDGES=[
+ ["pr_we","pr_sch","Princes St","A"],["pr_sch","pr_cas","Princes St","A"],["pr_cas","pr_fre","Princes St","A"],["pr_fre","pr_trm","Princes St","A"],["pr_trm","pr_han","Princes St","A"],["pr_han","pr_sdv","Princes St","A"],["pr_sdv","pr_wvb","Princes St","A"],["pr_wvb","pr_sas","Princes St","A"],["pr_sas","pr_wst","Princes St","A"],["pr_wst","pr_end","Princes St","A"],
+ ["ge_w","ge_cas","George St","A"],["ge_cas","ge_fre","George St","A"],["ge_fre","ge_han","George St","A"],["ge_han","ge_e","George St","A"],
+ ["qu_nch","qu_cas","Queen St","A"],["qu_cas","qu_fre","Queen St","A"],["qu_fre","qu_han","Queen St","A"],["qu_han","qu_e","Queen St","A"],
+ ["pr_sch","ch_se","S Charlotte St","B"],["ch_se","ge_w","Charlotte Sq","B"],["ge_w","ch_ne","Charlotte Sq","B"],["ch_ne","qu_nch","N Charlotte St","B"],
+ ["pr_cas","ge_cas","Castle St","B"],["ge_cas","qu_cas","Castle St","B"],["pr_fre","ge_fre","Frederick St","B"],["ge_fre","qu_fre","Frederick St","B"],["pr_han","ge_han","Hanover St","B"],["ge_han","qu_han","Hanover St","B"],
+ ["pr_sdv","sq_sw","S St David St","B"],["pr_sas","sq_se","S St Andrew St","B"],
+ ["sq_sw","ge_e","St Andrew Sq","B"],["ge_e","sq_nw","St Andrew Sq","B"],["sq_nw","sq_ne","St Andrew Sq","B"],["sq_ne","sq_se","St Andrew Sq","B"],["sq_se","sq_sw","St Andrew Sq","B"],
+ ["sq_nw","qu_e","N St David St","B"],["qu_e","yp_1","York Pl","A"],["sq_ne","yp_1","N St Andrew St","B"],["yp_1","pic","York Pl","A"],
+ ["pr_end","ls_1","Leith St","A"],["ls_1","ls_2","Leith St","A"],["ls_2","pic","Leith St","A"],
+ ["pr_end","wl_rb","Waterloo Pl","A"],["wl_rb","wl_st","Waterloo Pl","A"],["wl_st","rr_1","Regent Rd","A"],["rr_1","rr_2","Regent Rd","A"],
+ ["wl_st","ch_top","Calton Hill merdivenleri","C",1.45],["rr_1","ch_top","Calton Hill yolu","C",1.2],
+ ["ls_1","cr_0","Calton Rd","B"],["cr_0","cr_1","Calton Rd","B"],["cr_1","cr_2","Calton Rd","B"],["cr_2","cr_3","Calton Rd","B"],["cr_3","cg_ns","New St","B",1.1],
+ ["pr_wvb","wvb_m","Waverley Bridge","B"],["wvb_m","mk_wb","Waverley Bridge","B"],
+ ["wvb_m","wv_c","Waverley Garı","C"],["pr_wst","wv_c","Waverley Steps","C",1.25],["wv_c","mk_e","Waverley Garı","C"],
+ ["mk_w","mk_wb","Market St","B"],["mk_wb","mk_cb","Market St","B"],["mk_cb","mk_e","Market St","B"],["mk_e","mk_ee","Market St","B"],["mk_ee","js_1","Jeffrey St","B"],["js_1","rm_nb","Jeffrey St","B",1.1],
+ ["md_2","mk_w","Playfair merdivenleri","C",1.3],
+ ["mk_cb","cb_1","Cockburn St","B",1.15],["cb_1","cb_2","Cockburn St","B",1.15],["cb_2","rm_vs","Cockburn St","B",1.15],
+ ["pr_han","md_1","The Mound","A",1.1],["md_1","md_2","The Mound","A",1.15],["md_2","md_top","The Mound","A",1.15],
+ ["md_top","nb_fl","North Bank St","B"],["nb_fl","rm_bk","Bank St","B"],["md_top","rl_1","Ramsay Lane","B",1.2],["rl_1","rm_rl","Ramsay Lane","B",1.2],
+ ["rm_esp","rm_rl","Castlehill","A",1.05],["rm_rl","rm_jt","Castlehill","A"],["rm_jt","rm_bk","Lawnmarket","A"],["rm_bk","rm_sg","High St","A"],["rm_sg","rm_vs","High St","A"],["rm_vs","rm_tr","High St","A"],["rm_tr","rm_bf","High St","A"],["rm_bf","rm_nb","High St","A"],
+ ["rm_nb","cg_ns","Canongate","A"],["cg_ns","cg_k","Canongate","A"],["cg_k","cg_l","Canongate","A"],["cg_l","hw_t","Canongate","A"],["hw_t","hp_g","Abbey Strand","B"],["hw_t","hw_h","Horse Wynd","B"],
+ ["pr_end","nbr","North Bridge","A"],["nbr","rm_tr","North Bridge","A"],["rm_tr","sb_1","South Bridge","A"],["sb_1","sb_cs","South Bridge","A"],["sb_cs","ns_0","Nicolson St","A"],["ns_0","ns_sq","Nicolson St","A"],["ns_sq","ns_2","Nicolson St","A"],
+ ["ns_sq","nq_w","Nicolson Sq","B"],["nq_w","mq","Nicolson Sq","C"],["nq_w","pot_n","Marshall St","B"],["pot_n","pot_s","Potterrow","B"],["pot_s","mq","Potterrow","C"],["g4_bp","pot_n","Lothian St","B"],
+ ["sb_cs","cs_m","Chambers St","B"],["cs_m","g4_cs","Chambers St","B"],
+ ["rm_bk","g4_vs","George IV Bridge","A"],["g4_vs","g4_eh","George IV Bridge","A"],["g4_eh","g4_cs","George IV Bridge","A"],["g4_cs","g4_bp","George IV Bridge","A"],
+ ["g4_vs","vs_1","Victoria St","B"],["vs_1","vs_2","Victoria St","B"],["vs_2","gm_e","Victoria St","B"],
+ ["g4_cs","cr_m","Candlemaker Row","B"],["cr_m","gm_e","Candlemaker Row","B"],
+ ["gm_e","gm_m","Grassmarket","B"],["gm_m","gm_z","Grassmarket","B"],["gm_z","gm_w","Grassmarket","B"],
+ ["gm_e","cw_1","Cowgate","B"],["cw_1","cw_2","Cowgate","B"],["cw_2","cw_3","Cowgate","B"],["cw_3","cw_sm","Cowgate","B"],
+ ["cw_sm","hr_1","Holyrood Rd","B"],["hr_1","hr_2","Holyrood Rd","B"],["hr_2","hr_3","Holyrood Rd","B"],["hr_3","hw_h","Holyrood Rd","B"],
+ ["rm_bf","cw_3","Blackfriars St","B",1.1],["rm_nb","cw_sm","St Mary's St","B",1.1],
+ ["hw_h","pk_0","Holyrood Park","C"],["pk_0","pk_1","Arthur's Seat patikası","C",1.25],["pk_1","pk_2","Arthur's Seat patikası","C",1.6],["pk_2","pk_3","Arthur's Seat patikası","C",2],["pk_3","as_top","Arthur's Seat patikası","C",2.2],
+ ["gm_w","wp_1","West Port","B"],["wp_1","wp_bs","West Port","B"],["wp_bs","lr_fb","Bread St","B"],
+ ["pr_we","lr_ks","Lothian Rd","A"],["lr_ks","lr_ct","Lothian Rd","A"],["lr_ct","lr_ms","Lothian Rd","A"],["lr_ms","lr_fb","Lothian Rd","A"],
+ ["lr_ks","ks_1","King's Stables Rd","B"],["ks_1","ks_2","King's Stables Rd","B"],["ks_2","gm_w","King's Stables Rd","B"],
+ ["lr_ct","ct_1","Castle Terrace","B"],["ct_1","jt_1","Castle Terrace","B"],["jt_1","jt_2","Johnston Terrace","B",1.1],["jt_2","jt_3","Johnston Terrace","B",1.1],["jt_3","rm_jt","Johnston Terrace","B",1.1],
+ ["pr_we","sh_1","Shandwick Pl","A"],["sh_1","sh_we","Shandwick Pl","A"],["sh_we","sh_wm","West Maitland St","A"],["sh_wm","hay","West Maitland St","A"],["hay","hay_t","Haymarket","B"],
+ ["hay","ms_1","Morrison St","B"],["ms_1","ms_g","Morrison St","B"],["ms_g","ms_2","Morrison St","B"],["ms_2","ms_3","Morrison St","B"],["ms_3","lr_ms","Morrison St","B"],
+ ["ms_g","gv_1","Grove St","B"],["gv_1","fb_bf","Grove St","B"],["fb_bf","sc","Brandfield St","B"],["fb_bf","fb_2","Fountainbridge","B"],["fb_2","lr_fb","Fountainbridge","B"],
+ ["pr_we","qf_1","Queensferry St","A"],["qf_1","qf_2","Queensferry St","A"],["qf_2","qf_3","Queensferry St","A"],["qf_3","dn_br","Dean Bridge","A"],["qf_3","dv_1","Bell's Brae","C",1.2],["dv_1","dv","Dean Village","C"],
+ ["qf_2","gs_1","Great Stuart St","B"],["gs_1","mo_c","Moray Pl","B"],["qu_nch","mo_s","Albyn Pl","B"],["mo_s","mo_c","Moray Pl","B"]
+];
+var STREET_LABELS=[
+ ["Princes St","pr_fre","pr_trm",1],["George St","ge_cas","ge_fre",1],["Queen St","qu_cas","qu_fre",0],["Royal Mile","rm_tr","rm_nb",1],["Canongate","cg_k","cg_l",1],
+ ["Cockburn St","cb_1","cb_2",0],["Victoria St","vs_1","vs_2",0],["Grassmarket","gm_m","gm_z",1],["Cowgate","cw_1","cw_2",0],["North Bridge","pr_end","nbr",0],
+ ["Nicolson St","ns_0","ns_sq",0],["Leith St","ls_1","ls_2",0],["Lothian Rd","lr_ct","lr_ms",1],["The Mound","md_1","md_2",0],["George IV Br","g4_vs","g4_eh",0],
+ ["Chambers St","sb_cs","cs_m",0],["Shandwick Pl","pr_we","sh_1",0],["Morrison St","ms_g","ms_2",0],["Queensferry St","qf_1","qf_2",0],["Holyrood Rd","hr_1","hr_2",0],
+ ["Waterloo Pl","wl_rb","wl_st",0],["Market St","mk_wb","mk_e",0],["Johnston Ter","jt_1","jt_2",0],["Fountainbridge","fb_bf","fb_2",0],["West Maitland St","sh_we","sh_wm",0]
+];
+
+/* ============ yerler ============ */
+var HOTEL={id:"hotel",name:"Old Waverley Hotel",sub:"43 Princes St",lat:55.9529066,lon:-3.1931877,cats:[],
+  note:"Check-in 15:00. Valizleri erkenden bırakabilirsiniz.",
+  facts:["Airlink 100 durağı (Waverley Bridge) ~2 dk. Havalimanına 7/24, tek yön £6.","Tramvay St Andrew Square ~3 dk. Havalimanından ilk sefer 06:30, son 22:52, tek yön £7,90."],
+  films:["Trainspotting (1996): açılış koşusu Princes Street'te çekildi."]};
+var POIS=[
+ {id:"scott",name:"Scott Anıtı",lat:55.952381,lon:-3.1932741,cats:["tarih","film"],note:"Princes Street Gardens'taki gotik anıt. 287 basamakla tepeye çıkılabiliyor.",films:["Cloud Atlas (2012)"]},
+ {id:"gallery",at:"md_2",name:"Scottish National Gallery",lat:55.9509,lon:-3.1958,cats:["tarih"],note:"The Mound'daki ücretsiz sanat galerisi."},
+ {id:"cockburn",name:"Cockburn Street",lat:55.9506043,lon:-3.1898374,cats:["film"],note:"Gardan Royal Mile'a çıkan kıvrımlı, yokuşlu sokak.",films:["Avengers: Infinity War: kebapçı sahnesi (52 numara) ve Wanda'nın camdan fırlatıldığı Laila's (63 numara)."]},
+ {id:"chambers",name:"City Chambers ve Mary King's Close",lat:55.9501,lon:-3.1904,cats:["tarih","film"],note:"Belediye binasının altında 17. yüzyıldan kalma yer altı sokakları. Rehberli tur için bileti önceden alın.",films:["Avengers: Infinity War: City Chambers avlusu."]},
+ {id:"regent",at:"cr_1",name:"Regent Bridge",sub:"Calton Road",lat:55.9536874,lon:-3.1872244,cats:["film"],note:"Kemerlerin arasından Waverley Garı görünüyor.",films:["Trainspotting (1996): açılış koşusu Calton Road'da biter."]},
+ {id:"stgiles",name:"St Giles' Katedrali",lat:55.9494837,lon:-3.1908918,cats:["tarih","film"],note:"Royal Mile'ın ortasında. Giriş ücretsiz, bağış isteniyor. Thistle Chapel'i kaçırmayın.",films:["One Day (2011): önündeki Parliament Square."]},
+ {id:"camera",name:"Camera Obscura",lat:55.9489544,lon:-3.1956707,cats:["tarih"],note:"İllüzyon müzesi ve çatı terasından şehir manzarası. Kaleye 2 dk."},
+ {id:"victoria",name:"Victoria Street",lat:55.9487342,lon:-3.1931981,cats:["tarih","film","hp"],note:"Renkli, kavisli sokak. Diagon Alley'nin ilham kaynağı sayılıyor; Potter dükkânları burada.",films:["One Day (2011)"]},
+ {id:"elephant",name:"The Elephant House",lat:55.9475928,lon:-3.1917871,cats:["hp"],note:"J.K. Rowling'in ilk kitapları yazdığı kafe. 2021 yangınından sonra Aralık 2025'te yeniden açıldı."},
+ {id:"grassmarket",name:"Grassmarket",lat:55.9473576,lon:-3.1960809,cats:["tarih"],note:"Kalenin eteğindeki tarihi meydan; restoranlar ve hafta sonu pazarı."},
+ {id:"castle",at:"rm_esp",name:"Edinburgh Kalesi",lat:55.9485947,lon:-3.1999135,cats:["tarih","film"],note:"Biletleri online alın: yetişkin £23,50 (gişede £26). Kışın 09:30-17:00.",films:["T2 Trainspotting (2017)"]},
+ {id:"museum",name:"National Museum of Scotland",lat:55.9469995,lon:-3.1905666,cats:["tarih"],note:"Giriş ücretsiz. Çatı terasından Kale manzarası."},
+ {id:"greyfriars",at:"g4_cs",name:"Greyfriars Kirkyard",lat:55.946674,lon:-3.1921255,cats:["tarih","hp","film"],note:"Thomas Riddell ve McGonagall isimli mezar taşları; girişte Greyfriars Bobby heykeli.",films:["Greyfriars Bobby (Disney)"]},
+ {id:"calton",at:"ch_top",name:"Calton Hill",lat:55.9550465,lon:-3.1827409,cats:["tarih","film"],note:"Merdivenli kısa tırmanış. Gün batımı ve şehir panoraması için en iyi nokta.",films:["One Day (2011)"]},
+ {id:"moray",at:"mo_c",name:"Moray Place",lat:55.9553012,lon:-3.2079796,cats:["film"],note:"Yeni Şehir'in zarif Georgian meydanı.",films:["One Day (2011): Dexter'ın evi ve ilk öpüşme sahnesi."]},
+ {id:"parliament",name:"Scottish Parliament",lat:55.952282,lon:-3.1748658,cats:["tarih"],note:"Modern mimarisiyle ünlü. Ziyaret ücretsiz, pazar kapalı."},
+ {id:"holyrood",at:"hp_g",name:"Holyroodhouse Sarayı",lat:55.9527138,lon:-3.1722724,cats:["tarih"],note:"Royal Mile'ın alt ucundaki kraliyet sarayı. Kışın salı-çarşamba kapalı olabilir, gitmeden kontrol edin."},
+ {id:"dean",at:"dv",name:"Dean Village",lat:55.9525,lon:-3.2164,cats:["tarih"],note:"Water of Leith kıyısındaki eski değirmen köyü. Sabah erken daha sakin."},
+ {id:"arthurs",at:"as_top",name:"Arthur's Seat",lat:55.9440862,lon:-3.1618326,cats:["tarih","film"],note:"Sönmüş volkan, şehrin en yüksek noktası. Tepede çok rüzgârlı olur, sağlam ayakkabı giyin. Süreye tırmanış dahil.",films:["One Day (2011 filmi, 2024 dizisi)","T2 Trainspotting (2017)"]},
+
+ {id:"dishoom",name:"Dishoom",sub:"3a St Andrew Sq",lat:55.9535721,lon:-3.1925221,cats:["helal"],note:"Hint mutfağı. Restoranın açıklamasına göre kuzu, tavuk ve hindi helal sertifikalı tedarikçilerden geliyor; helal olmayan ürünler ayrı saklanıp hazırlanıyor. Alkol servis ediliyor. Kuyruk olur, rezervasyon önerilir.",src:"Kaynak: Dishoom Edinburgh helal sayfası"},
+ {id:"thaiexp",name:"Thai Express Kitchen",sub:"St James Quarter",lat:55.9544341,lon:-3.1883367,cats:["helal"],note:"Tay mutfağı. Zabihah kaydına göre etler helal tedarikçilerden. Kayıt eski olabilir; sipariş verirken teyit edin.",src:"Kaynak: Zabihah"},
+ {id:"zazas",name:"Zaza's Coffee House",sub:"21 Grassmarket",lat:55.946899,lon:-3.1973459,cats:["helal"],note:"Kahvaltı ve hafif yemek, Kale manzaralı gündüz kafesi. Personel helal olduğunu teyit etmiş.",src:"Kaynak: Zabihah"},
+ {id:"taza",name:"Taza in Town",sub:"69 Bread St",lat:55.9459057,lon:-3.2022361,cats:["helal"],note:"Suriye ve Levant mutfağı: şavurma, manakiş. Tamamen helal, alkolsüz.",src:"Kaynak: Zabihah"},
+ {id:"kebab",name:"Kebab Mahal",sub:"7 Nicolson Sq",lat:55.9461506,lon:-3.1859759,cats:["helal"],note:"Pakistan ve Hint mutfağı, uygun fiyatlı. Tamamı helal, alkol yok. Camiye 1 dk.",src:"Kaynak: Zabihah, The Skinny"},
+ {id:"mosquek",name:"The Mosque Kitchen",sub:"31-33 Nicolson Sq",lat:55.9457989,lon:-3.1851272,cats:["helal"],note:"Ucuz ve doyurucu köri, biryani. İşletme sahipleri Müslüman, tamamen helal.",src:"Kaynak: Zabihah"},
+ {id:"palmyra",name:"Palmyra Pizza",sub:"22 Nicolson St",lat:55.9463141,lon:-3.1851267,cats:["helal"],note:"Falafel, şavurma, kebap ve pizza. Dükkânda helal levhası var.",src:"Kaynak: Zabihah"},
+ {id:"mosque",at:"mq",name:"Edinburgh Central Mosque",sub:"50 Potterrow",lat:55.9449725,lon:-3.1859311,cats:["cami"],note:"Şehrin en büyük camii. Ana namaz salonuna Potterrow tarafındaki arka rampadan çıkılıyor. Avluda The Original Mosque Kitchen kafesi var.",src:"Kaynak: Edinburgh Fringe mekân bilgisi, Wikipedia"},
+
+ {id:"sains_wv",name:"Sainsbury's Local",sub:"Waverley Mall",lat:55.9527764,lon:-3.1903521,cats:["ihtiyac"],g:"M",note:"Otele en yakın market."},
+ {id:"tesco_pr",name:"Tesco Express",sub:"141 Princes St",lat:55.9504776,lon:-3.2069585,cats:["ihtiyac"],g:"M",note:"Princes Street'in batı ucunda market."},
+ {id:"sains_sb",name:"Sainsbury's Local",sub:"79 South Bridge",lat:55.9485644,lon:-3.1870004,cats:["ihtiyac"],g:"M",note:"Royal Mile'a yakın market."},
+ {id:"tesco_sb",name:"Tesco Express",sub:"South Bridge",lat:55.9475853,lon:-3.1859601,cats:["ihtiyac"],g:"M",note:"Küçük, kalabalık market."},
+ {id:"tesco_ns",name:"Tesco Express",sub:"94 Nicolson St",lat:55.9447766,lon:-3.1835917,cats:["ihtiyac"],g:"M",note:"Bölgedeki daha geniş Tesco; camiye 3 dk."},
+ {id:"boots",name:"Boots",sub:"101-103 Princes St",lat:55.9515792,lon:-3.2005276,cats:["ihtiyac"],g:"+",note:"Eczane: reçetesiz ilaç ve eczacı danışmanlığı."},
+ {id:"wc",name:"Halka açık tuvalet",sub:"Princes Street Gardens",lat:55.950435,lon:-3.2003293,cats:["ihtiyac"],g:"WC",note:"Ücretsiz, gündüz açık. Waverley Garı ve St James Quarter'da da tuvalet var."},
+ {id:"bounce",name:"Bounce valiz emaneti",sub:"29 Leith St",lat:55.9540978,lon:-3.1876168,cats:["ihtiyac"],g:"E",note:"Erken varış veya geç uçuş için valiz emaneti. Rezervasyon ve ödeme uygulamadan."},
+ {id:"icentre",name:"VisitScotland iCentre",sub:"249 High St",lat:55.9502264,lon:-3.1898753,cats:["ihtiyac"],g:"i",note:"Turist bilgi ofisi: harita, tur ve bilet."},
+ {id:"stjames",name:"St James Quarter",sub:"Alışveriş merkezi",lat:55.9552777,lon:-3.1885505,cats:["ihtiyac"],g:"A",note:"Mağazalar, yemek ve tuvalet. Thai Express burada."},
+
+ {id:"airlink",at:"wvb_m",name:"Airlink 100 durağı",sub:"Waverley Bridge",lat:55.9522,lon:-3.1920,cats:["ulasim"],g:"B",note:"Havalimanı otobüsü. 7/24; gündüz 10, gece 20 dakikada bir.",facts:["Havalimanına ~30 dk. Tek yön £6, açık gidiş-dönüş £8,50."]},
+ {id:"tram_sas",name:"Tramvay · St Andrew Square",lat:55.95392,lon:-3.19300,cats:["ulasim"],g:"Tr",note:"Havalimanı tramvayı (konum yaklaşık). Bileti binmeden alın.",facts:["Havalimanına ~30-35 dk. Tek yön £7,90, açık gidiş-dönüş £9,50.","Havalimanından ilk 06:30, son 22:52."]},
+ {id:"tram_pr",name:"Tramvay · Princes Street",lat:55.9518527,lon:-3.1977683,cats:["ulasim"],g:"Tr",note:"The Mound'un dibindeki tramvay durağı."},
+ {id:"tram_we",name:"Tramvay · West End",lat:55.948643,lon:-3.2116112,cats:["ulasim"],g:"Tr",note:"Batı ucundaki tramvay durağı."},
+ {id:"tram_hay",name:"Tramvay · Haymarket",lat:55.94578,lon:-3.21876,cats:["ulasim"],g:"Tr",note:"Haymarket garının önünde."},
+ {id:"waverley",at:"wv_c",name:"Waverley Garı",lat:55.9519,lon:-3.1895,cats:["film","ulasim"],g:"G",note:"Şehrin ana tren garı; tuvaletler burada.",films:["Avengers: Infinity War: 2. peron yakınındaki holde dövüş sahnesi."]}
+];
+var ROUTES={
+ r1:{name:"1. gün · Eski Şehir",stops:["cockburn","chambers","stgiles","castle","victoria","grassmarket","zazas","greyfriars","museum","elephant"]},
+ r2:{name:"2. gün · Calton Hill ve Holyrood",stops:["regent","calton","parliament","holyrood","arthurs"]},
+ r3:{name:"3. gün · Yeni Şehir ve Dean Village",stops:["scott","gallery","moray","dean"]},
+ r4:{name:"Cuma · cami ve helal öğle yemeği",stops:["museum","mosque","kebab"]}
+};
+
+/* ============ graf ============ */
+var NID=Object.keys(NODES), NI={}, NX=[], NY=[];
+NID.forEach(function(id,i){NI[id]=i;var q=P(NODES[id][0],NODES[id][1]);NX[i]=q[0];NY[i]=q[1];});
+var EG=EDGES.map(function(r){var i=NI[r[0]],j=NI[r[1]];if(i==null||j==null)throw new Error("Bilinmeyen düğüm: "+r[0]+"-"+r[1]);
+  var len=Math.hypot(NX[j]-NX[i],NY[j]-NY[i]),k=r[4]||1;return {a:i,b:j,name:r[2],cls:r[3]||"B",k:k,len:len,cost:len*k};});
+var ADJ=NID.map(function(){return [];});
+EG.forEach(function(e,ei){ADJ[e.a].push([e.b,ei]);ADJ[e.b].push([e.a,ei]);});
+var ALL=[HOTEL].concat(POIS), BYID={};
+ALL.forEach(function(p){var q=P(p.lat,p.lon);p.x=q[0];p.y=q[1];BYID[p.id]=p;});
+
+function snap(x,y){var best=null;
+  for(var ei=0;ei<EG.length;ei++){var e=EG[ei],ax=NX[e.a],ay=NY[e.a],dx=NX[e.b]-ax,dy=NY[e.b]-ay,L2=dx*dx+dy*dy;
+    var t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=t<0?0:t>1?1:t;var px=ax+t*dx,py=ay+t*dy,d=Math.hypot(x-px,y-py);
+    if(!best||d<best.d)best={e:ei,t:t,px:px,py:py,d:d};}
+  return best;}
+ALL.forEach(function(p){
+  if(p.at&&NI[p.at]!=null){var ni=NI[p.at],ei=-1;for(var q=0;q<EG.length;q++){if(EG[q].a===ni||EG[q].b===ni){ei=q;break;}}
+    p.sn={e:ei,t:EG[ei].a===ni?0:1,px:NX[ni],py:NY[ni],d:Math.hypot(p.x-NX[ni],p.y-NY[ni])};}
+  else p.sn=snap(p.x,p.y);});
+var OFFNET=350; // bu kadar metreden uzaksa ağın dışında say
+
+function dijkstra(s){var n=NID.length,dist=new Float64Array(n).fill(Infinity),len=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),prevE=new Int32Array(n).fill(-1),done=new Uint8Array(n);
+  var e=EG[s.e];dist[e.a]=s.t*e.cost;len[e.a]=s.t*e.len;prev[e.a]=-2;prevE[e.a]=s.e;
+  if((1-s.t)*e.cost<dist[e.b]||e.a!==e.b){dist[e.b]=(1-s.t)*e.cost;len[e.b]=(1-s.t)*e.len;prev[e.b]=-2;prevE[e.b]=s.e;}
+  for(;;){var u=-1,bd=Infinity;for(var i=0;i<n;i++)if(!done[i]&&dist[i]<bd){bd=dist[i];u=i;}
+    if(u<0)break;done[u]=1;var A=ADJ[u];
+    for(var q=0;q<A.length;q++){var v=A[q][0],ed=EG[A[q][1]],nd=bd+ed.cost;if(nd<dist[v]){dist[v]=nd;len[v]=len[u]+ed.len;prev[v]=u;prevE[v]=A[q][1];}}}
+  return {s:s,dist:dist,len:len,prev:prev,prevE:prevE};}
+function reach(D,T){var s=D.s,e=EG[T.e],best={cost:Infinity,len:Infinity,via:-1};
+  if(T.e===s.e){best={cost:Math.abs(T.t-s.t)*e.cost,len:Math.abs(T.t-s.t)*e.len,via:-3};}
+  var ca=D.dist[e.a]+T.t*e.cost,cb=D.dist[e.b]+(1-T.t)*e.cost;
+  if(ca<best.cost)best={cost:ca,len:D.len[e.a]+T.t*e.len,via:e.a};
+  if(cb<best.cost)best={cost:cb,len:D.len[e.b]+(1-T.t)*e.len,via:e.b};
+  best.cost+=s.d+T.d;best.len+=s.d+T.d;return best;}
+
+function bearing(dx,dy){return (Math.atan2(dx,-dy)*180/Math.PI+360)%360;}
+function angDiff(a,b){var d=((b-a)%360+540)%360-180;return d;}
+function turnWord(d){var a=Math.abs(d);if(a<22)return "düz devam";if(a<60)return d>0?"hafif sağa":"hafif sola";if(a<150)return d>0?"sağa dön":"sola dön";return "geri dön";}
+var DIR8=["kuzeye","kuzeydoğuya","doğuya","güneydoğuya","güneye","güneybatıya","batıya","kuzeybatıya"];
+
+/* nokta (x,y) -> hedef yer için rota */
+function buildRoute(ox,oy,poi,D0){
+  var s=snap(ox,oy), D=D0&&D0.s&&Math.abs(D0.s.px-s.px)<0.01&&Math.abs(D0.s.py-s.py)<0.01?D0:dijkstra(s), T=poi.sn;
+  if(s.d>OFFNET){var dd=Math.hypot(poi.x-ox,poi.y-oy);
+    return {off:true,pts:[[ox,oy],[poi.x,poi.y]],names:[""],cum:[0,dd],total:dd,cost:dd*1.3,legs:[{name:"",start:0,end:dd,turn:null}]};}
+  var r=reach(D,T),pts=[[ox,oy],[s.px,s.py]],names=[""];
+  if(r.via===-3){pts.push([T.px,T.py]);names.push(EG[s.e].name);}
+  else{var chain=[],v=r.via;while(v>=0){chain.push(v);v=D.prev[v];}
+    chain.reverse();
+    names.push(EG[s.e].name);
+    for(var i=0;i<chain.length;i++){pts.push([NX[chain[i]],NY[chain[i]]]);if(i<chain.length-1)names.push(EG[D.prevE[chain[i+1]]].name);}
+    names.push(EG[T.e].name);pts.push([T.px,T.py]);}
+  names.push("");pts.push([poi.x,poi.y]);
+  // sıfır boylu parçaları ayıkla
+  var P2=[pts[0]],N2=[];for(var j=1;j<pts.length;j++){var L=Math.hypot(pts[j][0]-P2[P2.length-1][0],pts[j][1]-P2[P2.length-1][1]);if(L>0.8){P2.push(pts[j]);N2.push(names[j-1]);}}
+  if(P2.length<2){P2.push([poi.x,poi.y]);N2.push("");}
+  var cum=[0];for(var m=1;m<P2.length;m++)cum.push(cum[m-1]+Math.hypot(P2[m][0]-P2[m-1][0],P2[m][1]-P2[m-1][1]));
+  // ayaklar
+  var legs=[],cur=null;
+  for(var g=0;g<N2.length;g++){var nm=N2[g];
+    if(!cur){cur={name:nm,first:g,last:g};continue;}
+    if(nm===""||nm===cur.name||cur.name===""){if(cur.name===""&&nm!=="")cur.name=nm;cur.last=g;continue;}
+    legs.push(cur);cur={name:nm,first:g,last:g};}
+  if(cur)legs.push(cur);
+  legs.forEach(function(L,li){L.start=cum[L.first];L.end=cum[L.last+1];
+    var a=P2[L.first],b=P2[L.first+1];L.bIn=bearing(b[0]-a[0],b[1]-a[1]);
+    if(li>0){var pl=legs[li-1],c=P2[pl.last],d=P2[pl.last+1];var bPrev=bearing(d[0]-c[0],d[1]-c[1]);L.turn=angDiff(bPrev,L.bIn);}else L.turn=null;});
+  return {off:false,pts:P2,names:N2,cum:cum,total:cum[cum.length-1],cost:r.cost,legs:legs};}
+
+/* ============ biçimlendirme ============ */
+function fmtKm(m){if(m<95)return "<0,1 km";return (m/1000).toFixed(m<9950?1:0).replace(".",",")+" km";}
+function fmtM(m){if(m<1000)return (m<100?Math.round(m/5)*5:Math.round(m/10)*10)+" m";return fmtKm(m);}
+function kmStat(m){return m<50?"0 km":(m/1000).toFixed(1).replace(".",",")+" km";}
+function fmtMin(c){var mn=Math.max(1,Math.round(c/PACE));if(mn<60)return mn+" dk";return Math.floor(mn/60)+" sa "+(mn%60)+" dk";}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function hhmm(ts){try{return new Intl.DateTimeFormat("tr-TR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(new Date(ts));}catch(e){var d=new Date(ts);return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}}
+function dayKey(ts){try{return new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ts));}catch(e){return new Date(ts).toISOString().slice(0,10);}}
+function dayLabel(key){try{var d=new Date(key+"T12:00:00Z");return new Intl.DateTimeFormat("tr-TR",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"}).format(d);}catch(e){return key;}}
+function primary(p){return p.id==="hotel"?"var(--c-hotel)":CATS[p.cats[0]].color;}
+function toast(msg,ms){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("show");},ms||3200);}
+
+/* ============ SVG ============ */
+var svg=document.getElementById("map"),wrap=document.getElementById("mapwrap");
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function ptsAttr(list){return list.map(function(ll){var q=P(ll[0],ll[1]);return q[0].toFixed(1)+","+q[1].toFixed(1);}).join(" ");}
+function xyAttr(list){return list.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1);}).join(" ");}
+var gBase=el("g",{},svg),gStreets=el("g",{},svg),gLabels=el("g",{},svg),gRings=el("g",{},svg),gTrack=el("g",{},svg),gRoute=el("g",{},svg),gMarks=el("g",{},svg),gMe=el("g",{},svg);
+var scalables=[];
+el("rect",{x:-3000,y:-3000,width:12000,height:10000,fill:"var(--land)"},gBase);
+[[[55.9522,-3.1712],[55.9505,-3.1695],[55.9478,-3.1712],[55.9450,-3.1725],[55.9395,-3.1705],[55.9385,-3.1560],[55.9440,-3.1505],[55.9500,-3.1530],[55.9518,-3.1620]],
+ [[55.94990,-3.20700],[55.95128,-3.19980],[55.95180,-3.19760],[55.95080,-3.19680],[55.95000,-3.20060],[55.94930,-3.20600]],
+ [[55.95185,-3.19700],[55.95268,-3.19330],[55.95258,-3.19260],[55.95190,-3.19420],[55.95120,-3.19620]],
+ [[55.95600,-3.18450],[55.95590,-3.18150],[55.95480,-3.18050],[55.95400,-3.18250],[55.95430,-3.18450]],
+ [[55.95560,-3.20380],[55.95520,-3.20050],[55.95500,-3.20060],[55.95540,-3.20400]],
+ [[55.94930,-3.20200],[55.94940,-3.19940],[55.94900,-3.19860],[55.94800,-3.19880],[55.94780,-3.20060],[55.94850,-3.20190]]
+].forEach(function(pk,i){el("polygon",{points:ptsAttr(pk),fill:i===5?"var(--rock)":"var(--park)"},gBase);});
+el("polyline",{points:ptsAttr([[55.9600,-3.2240],[55.9560,-3.2200],[55.9531,-3.2178],[55.95235,-3.2160],[55.9530,-3.2128],[55.9560,-3.2100],[55.9600,-3.2085]]),fill:"none",stroke:"var(--water)","stroke-width":5,"stroke-linecap":"round","stroke-linejoin":"round","vector-effect":"non-scaling-stroke"},gBase);
+el("polyline",{points:ptsAttr([[55.9457,-3.2190],[55.9474,-3.2140],[55.9491,-3.2075],[55.9504,-3.2012],[55.9512,-3.1965],[55.9519,-3.1915],[55.9523,-3.1880],[55.9530,-3.1830],[55.9534,-3.1780],[55.9545,-3.1730]]),fill:"none",stroke:"var(--rail)","stroke-width":2,"stroke-dasharray":"7 4","vector-effect":"non-scaling-stroke"},gBase);
+el("polygon",{points:ptsAttr([[55.95238,-3.19240],[55.95262,-3.18720],[55.95172,-3.18640],[55.95150,-3.19180]]),fill:"var(--rail)","fill-opacity":.32},gBase);
+// sokaklar
+var CLS={A:5,B:3.4,C:2.2};
+EG.forEach(function(e){var pa=NX[e.a].toFixed(1)+","+NY[e.a].toFixed(1)+" "+NX[e.b].toFixed(1)+","+NY[e.b].toFixed(1),w=CLS[e.cls],mile=/Castlehill|Lawnmarket|High St|Canongate/.test(e.name);
+  if(e.cls==="C"){el("polyline",{points:pa,fill:"none",stroke:"var(--path)","stroke-width":2,"stroke-dasharray":"3 3","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},gStreets);return;}
+  el("polyline",{points:pa,fill:"none",stroke:mile?"var(--mile-edge)":"var(--street-edge)","stroke-width":w+2,"stroke-linecap":"round","vector-effect":"non-scaling-stroke","data-edge":"1"},gStreets);});
+EG.forEach(function(e){if(e.cls==="C")return;var pa=NX[e.a].toFixed(1)+","+NY[e.a].toFixed(1)+" "+NX[e.b].toFixed(1)+","+NY[e.b].toFixed(1),mile=/Castlehill|Lawnmarket|High St|Canongate/.test(e.name);
+  el("polyline",{points:pa,fill:"none",stroke:mile?"var(--mile)":"var(--street)","stroke-width":CLS[e.cls],"stroke-linecap":"round","vector-effect":"non-scaling-stroke"},gStreets);});
+function addLabel(text,x,y,rot,cls,parent){var g=el("g",{},parent||gLabels),t=el("text",{class:cls,"text-anchor":"middle","dominant-baseline":"central"},g);t.textContent=text;scalables.push({node:g,x:x,y:y,rot:rot||0});return g;}
+STREET_LABELS.forEach(function(L){var a=NI[L[1]],b=NI[L[2]],ang=Math.atan2(NY[b]-NY[a],NX[b]-NX[a])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+  addLabel(L[0].toUpperCase(),(NX[a]+NX[b])/2,(NY[a]+NY[b])/2,ang,"slabel"+(L[3]?"":" minor"));});
+(function(){var q;q=P(55.9480,-3.1588);addLabel("Holyrood Park",q[0],q[1],0,"plabel");q=P(55.95035,-3.2035);addLabel("Princes St Gardens",q[0],q[1],-11,"plabel");q=P(55.9572,-3.2112);addLabel("Water of Leith",q[0],q[1],-55,"plabel");})();
+
+// 5 dk halkaları (otelden)
+var H=[HOTEL.x,HOTEL.y];
+[5,10,15,20].forEach(function(t){var r=t*PACE/1.3;el("circle",{cx:H[0],cy:H[1],r:r,fill:"none",stroke:"var(--ring)","stroke-width":1.3,"stroke-dasharray":"5 5","vector-effect":"non-scaling-stroke"},gRings);
+  var a=-35*Math.PI/180,g=el("g",{},gRings),tx=el("text",{class:"rlabel","text-anchor":"middle","dominant-baseline":"central"},g);tx.textContent=t+" dk";scalables.push({node:g,x:H[0]+r*Math.cos(a),y:H[1]+r*Math.sin(a),rot:0});});
+
+// rota katmanı
+var routeCasing=el("polyline",{fill:"none",stroke:"var(--land)","stroke-width":9,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke",visibility:"hidden"},gRoute);
+var routeLine=el("polyline",{fill:"none",stroke:"var(--accent)","stroke-width":4.5,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke",visibility:"hidden"},gRoute);
+var routeDash=el("polyline",{fill:"none",stroke:"var(--accent)","stroke-width":2.5,"stroke-dasharray":"2 6","stroke-linecap":"round","vector-effect":"non-scaling-stroke",visibility:"hidden"},gRoute);
+// iz katmanı
+var trackAll=el("polyline",{fill:"none",stroke:"var(--me)","stroke-opacity":.28,"stroke-width":3,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},gTrack);
+var trackPlay=el("polyline",{fill:"none",stroke:"var(--me)","stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},gTrack);
+var rpDotG=el("g",{visibility:"hidden"},gTrack);var rpDotInner=el("g",{},rpDotG);el("circle",{r:9,fill:"var(--me)",stroke:"#fff","stroke-width":3},rpDotInner);
+scalables.push({node:rpDotInner,x:0,y:0,rot:0,dyn:rpDotG});
+
+// işaretçiler
+var markers={};
+function glyph(p,inner){var g=p.g||(p.id==="hotel"?"H":CATS[p.cats[0]].g);
+  if(g==="fork"){el("path",{d:"M-3.2,-5.5v4.2a1.6,1.6 0 0 0 3.2,0v-4.2M-1.6,-1.3v6.8M3.4,-5.6c-1.9,0.6 -2,4.4 0,5.2v5.2",fill:"none",stroke:"var(--marker-text)","stroke-width":1.4,"stroke-linecap":"round"},inner);return;}
+  if(g==="moon"){el("path",{d:"M2.6,-5.2a5.6,5.6 0 1 0 2.6,9.6a4.4,4.4 0 1 1 -2.6,-9.6z",fill:"var(--marker-text)"},inner);return;}
+  var t=el("text",{class:"glyph",style:g.length>1?"font-size:8.5px":""},inner);t.textContent=g;}
+function makeMarker(p){var isH=p.id==="hotel";
+  var g=el("g",{class:"mk","data-id":p.id,tabindex:0,role:"button","aria-label":p.name},gMarks),inner=el("g",{},g);
+  if(isH){el("circle",{class:"halo",r:20},inner);el("rect",{x:-13,y:-13,width:26,height:26,rx:7,fill:"var(--c-hotel)",stroke:"var(--land)","stroke-width":2.5},inner);}
+  else{el("circle",{class:"halo",r:16},inner);el("circle",{r:11,fill:primary(p),stroke:"var(--land)","stroke-width":2.2},inner);}
+  glyph(p,inner);
+  var lb=el("text",{class:"mlabel",x:isH?19:15,y:-8},inner);lb.textContent=isH?"Old Waverley":p.name;
+  var tg=el("g",{class:"ntag"},inner);
+  var r1=el("rect",{class:"tagbg",x:14,y:-1,rx:5,height:15,width:40},tg),t1=el("text",{class:"tagtx",x:19,y:6.6},tg);
+  var r2=el("rect",{class:"tagbg",x:58,y:-1,rx:5,height:15,width:34,style:"fill:color-mix(in srgb,var(--accent) 14%,var(--surface))"},tg),t2=el("text",{class:"tagtx",x:63,y:6.6,style:"fill:var(--accent)"},tg);
+  p.tagEls=[r1,t1,r2,t2];
+  scalables.push({node:inner,x:p.x,y:p.y,rot:0});
+  markers[p.id]=g;
+  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p.id,true);}});}
+POIS.slice().reverse().forEach(makeMarker);makeMarker(HOTEL);
+function setTag(p,km,mn){var e=p.tagEls;e[1].textContent=km;e[3].textContent=mn;
+  var w1=Math.max(30,km.length*6.1+10),w2=Math.max(28,mn.length*6.1+10);e[0].setAttribute("width",w1);e[2].setAttribute("x",14+w1+4);e[2].setAttribute("width",w2);e[3].setAttribute("x",14+w1+9);}
+
+// kullanıcı işaretçisi
+var meAcc=el("circle",{r:20,fill:"var(--me-halo)",stroke:"var(--me)","stroke-opacity":.35,"stroke-width":1,"vector-effect":"non-scaling-stroke",visibility:"hidden"},gMe);
+var meG=el("g",{visibility:"hidden"},gMe),meInner=el("g",{},meG);
+var meCone=el("path",{d:"M0,0 L-15,-44 A46,46 0 0 1 15,-44 Z",fill:"var(--me)","fill-opacity":.22,visibility:"hidden"},meInner);
+var meDot=el("circle",{r:8.5,fill:"var(--me)",stroke:"#fff","stroke-width":3},meInner);
+scalables.push({node:meInner,x:0,y:0,rot:0,me:true});
+
+/* ============ görünüm ============ */
+var vb={x:0,y:0,w:1200},cw=1,ch=1,k=1;
+function measure(){var r=svg.getBoundingClientRect();cw=Math.max(1,r.width);ch=Math.max(1,r.height);}
+function apply(){var h=vb.w*ch/cw;k=vb.w/cw;svg.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+h);
+  for(var i=0;i<scalables.length;i++){var s=scalables[i];var rot=s.me?0:s.rot;
+    s.node.setAttribute("transform","translate("+s.x.toFixed(1)+","+s.y.toFixed(1)+")"+(rot?" rotate("+rot.toFixed(1)+")":"")+" scale("+k.toFixed(4)+")");}
+  svg.classList.toggle("zin",k<1.7);svg.classList.toggle("far",k>2.6);refreshLabels();updateScale();}
+function fitBox(b){var w=b.x1-b.x0,h=b.y1-b.y0,a=cw/ch;if(w/h<a)w=h*a;var cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;w=Math.max(220,Math.min(9000,w));return {x:cx-w/2,y:cy-(w/a)/2,w:w};}
+var anim=null;
+function goTo(t,instant){if(anim)cancelAnimationFrame(anim);
+  if(instant||reduceMotion){vb.x=t.x;vb.y=t.y;vb.w=t.w;apply();return;}
+  var s={x:vb.x,y:vb.y,w:vb.w},t0=performance.now(),D=380;
+  (function step(now){var u=Math.min(1,(now-t0)/D),e=1-Math.pow(1-u,3);vb.x=s.x+(t.x-s.x)*e;vb.y=s.y+(t.y-s.y)*e;vb.w=s.w+(t.w-s.w)*e;apply();
+    if(u<1)anim=requestAnimationFrame(step);else anim=null;})(t0);}
+function boxOfXY(list,pad){var x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;list.forEach(function(q){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
+  pad=pad||150;var w=x1-x0,h=y1-y0;if(w<320){x0-=(320-w)/2;x1+=(320-w)/2;}if(h<260){y0-=(260-h)/2;y1+=(260-h)/2;}return {x0:x0-pad,y0:y0-pad,x1:x1+pad,y1:y1+pad};}
+var CENTER_BOX=(function(){var a=P(55.9560,-3.2005),b=P(55.9462,-3.1820);return {x0:a[0],y0:a[1],x1:b[0],y1:b[1]};})();
+var NARROW_BOX=(function(){var a=P(55.9548,-3.1985),b=P(55.9488,-3.1878);return {x0:a[0],y0:a[1],x1:b[0],y1:b[1]};})();
+function narrow(){return cw<560;}
+function viewCenter(instant){goTo(fitBox(narrow()?NARROW_BOX:CENTER_BOX),instant);}
+function centerOn(x,y,w){var nw=w||vb.w;goTo({x:x-nw/2,y:y-(nw*ch/cw)/2,w:nw});}
+function zoomAt(f,px,py){if(anim){cancelAnimationFrame(anim);anim=null;}var ux=vb.x+px*k,uy=vb.y+py*k,nw=Math.max(220,Math.min(9000,vb.w/f)),nk=nw/cw;vb.x=ux-px*nk;vb.y=uy-py*nk;vb.w=nw;apply();}
+function updateScale(){var opts=[50,100,200,250,500,1000,2000],best=opts[0];for(var i=0;i<opts.length;i++){if(opts[i]/k<=110)best=opts[i];}
+  document.getElementById("scalebar").style.width=Math.round(best/k)+"px";document.getElementById("scaletext").textContent=best>=1000?(best/1000)+" km":best+" m";}
+
+/* ============ durum ============ */
+var state={filter:"all",sel:"hotel",tab:"near"};
+var me=null;          // {lat,lon,x,y,acc,ts,manual}
+var heading=null, headingSrc=null, compassOn=false, lastOriTs=0;
+var follow=false, picking=false, hover=null;
+var originD=null, originKey="";
+var nav=null;         // {queue:[ids], idx, route, along, offCount, arrived}
+var recording=true;
+
+function origin(){if(me&&(me.manual||Date.now()-me.ts<5*60*1000))return {x:me.x,y:me.y,kind:me.manual?"manual":"gps"};return {x:HOTEL.x,y:HOTEL.y,kind:"hotel"};}
+function originDijkstra(){var o=origin(),key=o.x.toFixed(1)+","+o.y.toFixed(1);if(key!==originKey){originKey=key;var s=snap(o.x,o.y);originD={s:s,D:s.d>OFFNET?null:dijkstra(s),o:o};}return originD;}
+function metricsTo(p){var od=originDijkstra(),o=od.o;
+  if(p.id==="hotel"&&o.kind==="hotel")return {len:0,cost:0};
+  if(!od.D){var d=Math.hypot(p.x-o.x,p.y-o.y);return {len:d,cost:d*1.3,off:true};}
+  var r=reach(od.D,p.sn);return {len:r.len,cost:r.cost};}
+function visibleIds(){var ids=["hotel"];POIS.forEach(function(p){if(state.filter==="all"||p.cats.indexOf(state.filter)>-1)ids.push(p.id);});
+  if(nav)nav.queue.forEach(function(id){if(ids.indexOf(id)<0)ids.push(id);});return ids;}
+
+var nearSet={};
+function refreshLabels(){var zoomed=k<0.7;
+  Object.keys(markers).forEach(function(id){var g=markers[id];
+    var show=id==="hotel"||id===state.sel||id===hover||(zoomed&&!g.classList.contains("dim"));g.classList.toggle("lbl",show);});}
+function refreshMarkers(){var vis=visibleIds(),ranked=[];
+  POIS.forEach(function(p){p.m=metricsTo(p);if(vis.indexOf(p.id)>-1)ranked.push(p);});
+  ranked.sort(function(a,b){return a.m.cost-b.m.cost;});
+  nearSet={};ranked.slice(0,narrow()?4:5).forEach(function(p){nearSet[p.id]=1;});
+  Object.keys(markers).forEach(function(id){var g=markers[id];g.classList.toggle("dim",vis.indexOf(id)<0);g.classList.toggle("sel",id===state.sel);g.classList.toggle("near",!!nearSet[id]);});
+  POIS.forEach(function(p){if(nearSet[p.id])setTag(p,fmtKm(p.m.len),fmtMin(p.m.cost));});
+  gMarks.appendChild(markers.hotel);if(state.sel!=="hotel"&&markers[state.sel])gMarks.appendChild(markers[state.sel]);
+  refreshLabels();}
+
+/* ============ detay & listeler ============ */
+function gmapsLink(p){var o=origin();var ol=unP(o.x,o.y);return "https://www.google.com/maps/dir/?api=1&origin="+ol[0].toFixed(6)+","+ol[1].toFixed(6)+"&destination="+p.lat+","+p.lon+"&travelmode=walking";}
+function originText(){var o=origin();return o.kind==="gps"?"konumunuzdan":o.kind==="manual"?"seçtiğiniz noktadan":"otelden";}
+function renderDetail(){var p=BYID[state.sel],isH=p.id==="hotel",h="";
+  var tags=isH?'<span class="tag" style="--c:var(--c-hotel)">Konaklama</span>':p.cats.map(function(c){return '<span class="tag" style="--c:'+CATS[c].color+'">'+CATS[c].short+'</span>';}).join("");
+  h+='<div class="tags">'+tags+'</div><h2 class="dname">'+esc(p.name)+(p.sub?' <small>· '+esc(p.sub)+'</small>':'')+'</h2>';
+  var m=isH?metricsTo(HOTEL):p.m||metricsTo(p);
+  if(!(isH&&origin().kind==="hotel")){h+='<p class="dist"><span class="mchip">'+fmtKm(m.len)+'</span><span class="mchip">'+fmtMin(m.cost)+'</span><span class="sub">'+originText()+' yürüyerek'+(m.off?' (kuş uçuşu tahmin)':'')+'</span></p>';}
+  if(p.films&&p.films.length)h+='<ul class="films">'+p.films.map(function(f){return '<li>'+esc(f)+'</li>';}).join("")+'</ul>';
+  if(p.note)h+='<p class="note">'+esc(p.note)+'</p>';
+  if(p.facts)h+='<ul class="facts">'+p.facts.map(function(f){return '<li>'+esc(f)+'</li>';}).join("")+'</ul>';
+  if(p.src)h+='<p class="src">'+esc(p.src)+'. Helal durumu değişebilir; siparişten önce sorun.</p>';
+  h+='<div class="actions">';
+  if(!(isH&&origin().kind==="hotel"))h+='<button class="btn primary" data-act="nav" data-id="'+p.id+'">Yol tarifi başlat</button>';
+  h+='<a class="lnk" style="align-self:center" href="'+gmapsLink(p)+'" target="_blank" rel="noopener">Google Maps ↗</a></div>';
+  document.getElementById("detail").innerHTML=h;}
+function renderFilters(){var h="";FILTER_ORDER.forEach(function(f){var c=f==="all"?null:CATS[f];
+  h+='<button class="chip" data-filter="'+f+'" aria-pressed="'+(state.filter===f)+'"'+(c?' style="--c:'+c.color+'"':'')+'>'+(c?'<span class="dot"></span>'+c.label:'Tümü')+'</button>';});
+  document.getElementById("filters").innerHTML=h;}
+function renderList(){var vis=visibleIds(),items=POIS.filter(function(p){return vis.indexOf(p.id)>-1;}).sort(function(a,b){return a.m.cost-b.m.cost;}),h="";
+  items.forEach(function(p){var g=p.g||CATS[p.cats[0]].g;var ic=g==="fork"?'<svg viewBox="-8 -8 16 16" width="14" height="14"><path d="M-3.2,-5.5v4.2a1.6,1.6 0 0 0 3.2,0v-4.2M-1.6,-1.3v6.8M3.4,-5.6c-1.9,0.6 -2,4.4 0,5.2v5.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>':g==="moon"?'<svg viewBox="-8 -8 16 16" width="14" height="14"><path d="M2.6,-5.2a5.6,5.6 0 1 0 2.6,9.6a4.4,4.4 0 1 1 -2.6,-9.6z" fill="currentColor"/></svg>':esc(g);
+    h+='<li><button data-id="'+p.id+'"'+(state.sel===p.id?' aria-current="true"':'')+'><span class="lic" style="--c:'+primary(p)+'">'+ic+'</span><span class="lname">'+esc(p.name)+'<small>'+esc(p.sub||p.cats.map(function(c){return CATS[c].short;}).join(" · "))+'</small></span><span class="lmeta"><span class="mini">'+fmtKm(p.m.len)+'</span><span class="mini t">'+fmtMin(p.m.cost)+'</span></span></button></li>';});
+  document.getElementById("list").innerHTML=h;
+  var o=origin(),txt=o.kind==="gps"?"Mesafeler şu anki konumunuzdan, sokaklar üzerinden.":o.kind==="manual"?"Mesafeler haritada seçtiğiniz noktadan.":"Mesafeler otelden. Konumunuzu açınca bulunduğunuz yerden hesaplanır.";
+  document.getElementById("originNote").textContent=txt;}
+function renderAll(){refreshMarkers();renderDetail();if(state.tab==="near")renderList();}
+function select(id,fit){state.sel=id;renderAll();
+  if(fit){var p=BYID[id],o=origin();if(id==="hotel")centerOn(p.x,p.y);else goTo(fitBox(boxOfXY([[o.x,o.y],[p.x,p.y]],170)));}
+  if(window.innerWidth<=860&&fit){document.getElementById("detail").scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"nearest"});}}
+
+/* ============ planlar ============ */
+function planRoute(stops,startXY){var pts=[],segs=[],prev=startXY,total=0,cost=0;
+  stops.forEach(function(id){var p=BYID[id],r=buildRoute(prev[0],prev[1],p);segs.push({id:id,len:r.total,cost:r.cost});total+=r.total;cost+=r.cost;pts=pts.concat(r.pts);prev=[p.x,p.y];});
+  return {pts:pts,segs:segs,total:total,cost:cost};}
+function renderPlans(){var h="";Object.keys(ROUTES).forEach(function(rk){var R=ROUTES[rk],pr=planRoute(R.stops,[HOTEL.x,HOTEL.y]);
+  h+='<div class="plan"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>'+esc(R.name)+'</h2><span class="sub">'+fmtKm(pr.total)+' · '+fmtMin(pr.cost)+' yürüyüş</span></div><ol>';
+  pr.segs.forEach(function(s){h+='<li>'+esc(BYID[s.id].name)+' <small>+'+fmtMin(s.cost)+'</small></li>';});
+  h+='</ol><div class="actions"><button class="btn" data-act="showplan" data-r="'+rk+'">Haritada göster</button><button class="btn primary" data-act="startplan" data-r="'+rk+'">Navigasyonla başlat</button></div></div>';});
+  h+='<p class="src">Süreler otelden başlayıp duraklar arası yürüyüştür; gezilen yerlerde geçen süre dahil değildir.</p>';
+  document.getElementById("plans").innerHTML=h;}
+function showPlan(rk){var R=ROUTES[rk],pr=planRoute(R.stops,[HOTEL.x,HOTEL.y]);drawRoute(pr.pts,true);goTo(fitBox(boxOfXY(pr.pts,120)));}
+
+/* ============ rota çizimi & navigasyon ============ */
+function drawRoute(pts,dashed){var pa=xyAttr(pts);[routeCasing,routeLine,routeDash].forEach(function(l){l.setAttribute("points",pa);l.setAttribute("visibility","hidden");});
+  if(!pts.length)return;if(dashed){routeDash.setAttribute("visibility","visible");}else{routeCasing.setAttribute("visibility","visible");routeLine.setAttribute("visibility","visible");}}
+var navbar=document.getElementById("navbar"),navArrow=document.getElementById("navArrow");
+function startNav(queue){nav={queue:queue,idx:0,route:null,along:0,offCount:0,arrived:false};follow=!!(me&&!me.manual);state.sel=queue[0];computeNavRoute(true);renderAll();updateNavUI();}
+function computeNavRoute(fit){if(!nav)return;var o=origin(),p=BYID[nav.queue[nav.idx]];nav.route=buildRoute(o.x,o.y,p);nav.along=0;nav.offCount=0;nav.arrived=false;
+  drawRoute(nav.route.pts,false);if(fit)goTo(fitBox(boxOfXY(nav.route.pts,110)));}
+function stopNav(){nav=null;drawRoute([],false);navbar.classList.remove("show");renderAll();}
+function projectOnRoute(R,x,y,minAlong){var best=null;for(var i=0;i<R.pts.length-1;i++){var a=R.pts[i],b=R.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;
+    var t=L2?((x-a[0])*dx+(y-a[1])*dy)/L2:0;t=t<0?0:t>1?1:t;var along=R.cum[i]+t*Math.sqrt(L2);if(along<minAlong-25)continue;
+    var d=Math.hypot(x-(a[0]+t*dx),y-(a[1]+t*dy));if(!best||d<best.d)best={d:d,along:along};}
+  return best||{d:Infinity,along:minAlong};}
+function pointAt(R,s){s=Math.max(0,Math.min(R.total,s));for(var i=0;i<R.pts.length-1;i++){if(R.cum[i+1]>=s){var a=R.pts[i],b=R.pts[i+1],L=R.cum[i+1]-R.cum[i],t=L?(s-R.cum[i])/L:0;return [a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];}}return R.pts[R.pts.length-1];}
+function navTick(){if(!nav||!nav.route)return;var o=origin(),R=nav.route;
+  if(o.kind!=="hotel"&&!nav.arrived){var pr=projectOnRoute(R,o.x,o.y,nav.along);
+    var acc=me&&me.acc||10;
+    if(!R.off&&pr.d>Math.max(35,acc*1.2)){nav.offCount++;if(nav.offCount>=2){computeNavRoute(false);toast("Rotadan çıktınız, yeniden hesaplandı.");R=nav.route;pr=projectOnRoute(R,o.x,o.y,0);}}
+    else{nav.offCount=0;nav.along=Math.max(nav.along,pr.along);}
+    var tgt=BYID[nav.queue[nav.idx]];if(R.total-nav.along<20||Math.hypot(tgt.x-o.x,tgt.y-o.y)<22){nav.arrived=true;if(navigator.vibrate)try{navigator.vibrate([80,60,80]);}catch(e){}}}
+  updateNavUI();}
+function updateNavUI(){if(!nav){navbar.classList.remove("show");return;}navbar.classList.add("show");
+  var R=nav.route,tgt=BYID[nav.queue[nav.idx]],o=origin(),bNext=document.getElementById("bNavNext"),main="",sub="";
+  if(nav.arrived){var nx=nav.queue[nav.idx+1];main="Vardınız: "+tgt.name;sub=nx?"Sıradaki durak: "+BYID[nx].name:"Rotanın sonu. İyi gezmeler!";bNext.hidden=!nx;setArrow(null);
+    document.getElementById("navMain").textContent=main;document.getElementById("navSub").textContent=sub;return;}
+  bNext.hidden=true;var s=nav.along,remain=Math.max(0,R.total-s),ratio=R.total?R.cost/R.total:1;
+  if(R.off){var dd=Math.hypot(tgt.x-o.x,tgt.y-o.y);main=tgt.name+" "+fmtKm(dd)+" uzakta";sub="Şehir merkezi ağının dışındasınız; ok hedefi gösteriyor.";setArrow(bearing(tgt.x-o.x,tgt.y-o.y));}
+  else{var next=null;for(var i=1;i<R.legs.length;i++){if(R.legs[i].start>s+4){next=R.legs[i];break;}}
+    var ahead=pointAt(R,s+22),br=bearing(ahead[0]-o.x,ahead[1]-o.y);
+    if(o.kind==="hotel"&&s===0){var first=R.legs[0];br=first.bIn;main=(first.name?first.name+" boyunca ":"")+DIR8[Math.round(br/45)%8]+" yürüyün";}
+    else if(next){var dTo=next.start-s;main=fmtM(dTo)+" sonra "+turnWord(next.turn)+(next.name?" · "+next.name:"");}
+    else main="Hedef "+fmtM(remain)+" ileride";
+    var arr=new Date(Date.now()+remain*ratio/PACE*60000);
+    sub="Kalan "+fmtKm(remain)+" · "+fmtMin(remain*ratio)+" · varış "+hhmm(arr.getTime())+(nav.queue.length>1?" · durak "+(nav.idx+1)+"/"+nav.queue.length:"");
+    setArrow(br);}
+  document.getElementById("navMain").textContent=main;document.getElementById("navSub").textContent=sub;}
+function setArrow(br){if(br==null){navArrow.style.transform="rotate(0deg)";navArrow.innerHTML='<path d="M-9,1 L-2,8 L10,-7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';return;}
+  navArrow.innerHTML='<path d="M0,-15 L10,11 L0,5 L-10,11 Z" fill="#fff"/>';var rel=heading!=null?br-heading:br;navArrow.style.transform="rotate("+rel.toFixed(0)+"deg)";
+  navArrow.parentNode.title=heading!=null?"Ok, telefonun baktığı yöne göre":"Ok, kuzey yukarıdayken haritaya göre";}
+document.getElementById("bNavStop").addEventListener("click",stopNav);
+document.getElementById("bNavNext").addEventListener("click",function(){if(!nav)return;nav.idx++;state.sel=nav.queue[nav.idx];computeNavRoute(true);renderAll();updateNavUI();});
+
+/* ============ kullanıcı işaretçisi ============ */
+function drawMe(){if(!me){meG.setAttribute("visibility","hidden");meAcc.setAttribute("visibility","hidden");return;}
+  meG.setAttribute("visibility","visible");
+  for(var i=0;i<scalables.length;i++)if(scalables[i].me){scalables[i].x=me.x;scalables[i].y=me.y;}
+  meDot.setAttribute("fill",me.manual?"var(--surface)":"var(--me)");meDot.setAttribute("stroke",me.manual?"var(--me)":"#fff");
+  if(!me.manual&&me.acc){meAcc.setAttribute("cx",me.x);meAcc.setAttribute("cy",me.y);meAcc.setAttribute("r",Math.min(me.acc,300));meAcc.setAttribute("visibility","visible");}else meAcc.setAttribute("visibility","hidden");
+  if(heading!=null&&!me.manual){meCone.setAttribute("visibility","visible");meCone.setAttribute("transform","rotate("+heading.toFixed(1)+")");}else meCone.setAttribute("visibility","hidden");
+  apply();}
+
+/* ============ konum ============ */
+var watchId=null,gpsState="off";
+function setPill(id,on,txt){var p=document.getElementById(id);p.classList.toggle("on",!!on);p.lastChild.textContent=txt;}
+function startGPS(){if(!navigator.geolocation){toast("Bu tarayıcı konum desteklemiyor.");return;}
+  if(watchId!=null)return;gpsState="wait";setPill("pGps",false,"Konum aranıyor…");
+  try{watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:3000,timeout:30000});}catch(e){onErr({code:1});}
+  document.getElementById("bStart").hidden=true;}
+function onPos(pos){var c=pos.coords,q=P(c.latitude,c.longitude),first=!me||me.manual;
+  me={lat:c.latitude,lon:c.longitude,x:q[0],y:q[1],acc:c.accuracy,ts:pos.timestamp||Date.now(),manual:false,speed:c.speed,gh:c.heading};
+  gpsState="on";setPill("pGps",true,"Konum açık · ±"+Math.round(c.accuracy)+" m");
+  if(!compassOn&&c.heading!=null&&!isNaN(c.heading)&&c.speed>0.6){heading=c.heading;headingSrc="gps";}
+  recordPoint(me);
+  drawMe();
+  if(first){follow=true;if(Math.hypot(me.x-HOTEL.x,me.y-HOTEL.y)<6000)centerOn(me.x,me.y,Math.min(vb.w,narrow()?520:900));else toast("Şehir merkezinden uzaktasınız; mesafeler kuş uçuşu gösterilir.");}
+  else if(follow&&!rp.on)centerOn(me.x,me.y);
+  renderAll();navTick();}
+var EMBEDDED=(function(){try{return window.self!==window.top;}catch(x){return true;}})();
+function onErr(e){if(e.code===1){gpsState="denied";watchId=null;document.getElementById("bStart").hidden=false;
+    if(EMBEDDED){setPill("pGps",false,"Claude içinde konum kapalı");toast("Claude içinde açılan sayfalar telefonun konumunu alamaz. Haritayı kendi web adresinden açın; adımlar Bilgi sekmesinde.",7000);}
+    else if(!window.isSecureContext){setPill("pGps",false,"Dosyadan açıldı, konum yok");toast("Telefondaki dosyadan açılan sayfaya tarayıcı konum vermez. Haritayı https:// ile başlayan adresinden açın.",7000);}
+    else{setPill("pGps",false,"Konum izni yok");toast("Konum izni reddedildi. Tarayıcı ayarlarından bu siteye konum izni verip sayfayı yenileyin.",7000);}}
+  else if(e.code===2){setPill("pGps",false,"Konum alınamıyor");}
+  else{setPill("pGps",false,"Konum bekleniyor…");}}
+document.getElementById("bStart").addEventListener("click",function(){startGPS();});
+try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:"geolocation"}).then(function(r){if(r.state==="granted")startGPS();}).catch(function(){});}}catch(e){}
+
+/* ============ pusula ============ */
+function onOri(e){var h=null;if(typeof e.webkitCompassHeading==="number"&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null)h=360-e.alpha;
+  if(h==null)return;var so=0;try{so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;}catch(x){}
+  h=(h+so+360)%360;lastOriTs=Date.now();
+  if(heading==null||headingSrc!=="compass")heading=h;else heading=(heading+angDiff(heading,h)*0.3+360)%360;
+  headingSrc="compass";
+  if(!onOri.raf){onOri.raf=requestAnimationFrame(function(){onOri.raf=0;drawMe();if(nav)updateNavUI();});}}
+function attachOri(){if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOri);else window.addEventListener("deviceorientation",onOri);
+  compassOn=true;setPill("pCompass",true,"Pusula açık");document.getElementById("bCompass").classList.add("on");
+  setTimeout(function(){if(Date.now()-lastOriTs>2500){compassOn=false;setPill("pCompass",false,"Pusula verisi yok");document.getElementById("bCompass").classList.remove("on");
+    toast("Pusula verisi gelmedi. Yürürken yön GPS'ten alınır.",4500);}},2600);}
+function enableCompass(){var D=window.DeviceOrientationEvent;
+  if(D&&typeof D.requestPermission==="function"){D.requestPermission().then(function(st){if(st==="granted")attachOri();else toast("Pusula izni verilmedi.");}).catch(function(){toast("Pusula izni alınamadı.");});}
+  else if(D)attachOri();else toast("Bu cihazda pusula yok.");}
+document.getElementById("bCompass").addEventListener("click",function(){if(compassOn){window.removeEventListener("deviceorientationabsolute",onOri);window.removeEventListener("deviceorientation",onOri);compassOn=false;headingSrc=null;heading=null;setPill("pCompass",false,"Pusula kapalı");this.classList.remove("on");drawMe();}else enableCompass();});
+
+/* ============ ekran açık ============ */
+var wakeLock=null,wantWake=false;
+function reqWake(){if(!("wakeLock" in navigator)){toast("Bu tarayıcı ekranı açık tutmayı desteklemiyor.");wantWake=false;updWake();return;}
+  navigator.wakeLock.request("screen").then(function(l){wakeLock=l;l.addEventListener("release",function(){wakeLock=null;updWake();});updWake();}).catch(function(){toast("Ekran açık tutulamadı.");wantWake=false;updWake();});}
+function updWake(){document.getElementById("bWake").textContent=wakeLock?"Ekran açık ✓":"Ekran açık kalsın";}
+document.getElementById("bWake").addEventListener("click",function(){if(wakeLock){wantWake=false;wakeLock.release();}else{wantWake=true;reqWake();}});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&wantWake&&!wakeLock)reqWake();});
+
+/* ============ gezi kaydı ============ */
+var STORE_KEY="edinburgh-gezi-kaydi-v1",trip={v:1,points:[]},storeOK=true,saveTimer=null;
+function loadTrip(){try{var s=localStorage.getItem(STORE_KEY);if(s){var o=JSON.parse(s);if(o&&Array.isArray(o.points))trip=o;}var r=localStorage.getItem(STORE_KEY+"-rec");if(r==="0")recording=false;}catch(e){storeOK=false;}}
+function saveTrip(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{localStorage.setItem(STORE_KEY,JSON.stringify(trip));}catch(e){storeOK=false;renderTrip();}},400);}
+function recordPoint(m){if(!recording||m.manual)return;if(m.acc>65)return;var t=Math.round(m.ts/1000),last=trip.points[trip.points.length-1];
+  if(last){var q=P(last[1],last[2]),d=Math.hypot(m.x-q[0],m.y-q[1]),dt=t-last[0];if(dt<1)return;if(d<5&&dt<60)return;}
+  trip.points.push([t,+m.lat.toFixed(6),+m.lon.toFixed(6),Math.round(m.acc)]);saveTrip();
+  if(state.tab==="trip"&&!recordPoint.h)recordPoint.h=setTimeout(function(){recordPoint.h=0;renderTrip();},1500);
+  updRecPill();}
+function updRecPill(){setPill("pRec",recording&&gpsState==="on",recording?(gpsState==="on"?"Kayıt açık · "+trip.points.length+" nokta":"Kayıt konum bekliyor"):"Kayıt duraklatıldı");
+  document.getElementById("bRec").textContent=recording?"Kaydı duraklat":"Kaydı başlat";}
+document.getElementById("bRec").addEventListener("click",function(){recording=!recording;try{localStorage.setItem(STORE_KEY+"-rec",recording?"1":"0");}catch(e){}updRecPill();});
+function splitDays(points){var days={},order=[];points.forEach(function(p){var key=dayKey(p[0]*1000);if(!days[key]){days[key]=[];order.push(key);}days[key].push(p);});return order.map(function(k){return {key:k,pts:days[k]};});}
+function statsOf(pts){var dist=0,walk=0,xy=pts.map(function(p){return P(p[1],p[2]);});
+  for(var i=1;i<pts.length;i++){var d=Math.hypot(xy[i][0]-xy[i-1][0],xy[i][1]-xy[i-1][1]),dt=pts[i][0]-pts[i-1][0];if(dt<=0)continue;var v=d/dt;if(v<40)dist+=d;if(v<3.2&&d<400)walk+=d;}
+  var visited=[];ALL.forEach(function(p){if(p.id==="hotel")return;for(var i=0;i<pts.length;i++){if((pts[i][3]||0)<=45&&Math.hypot(xy[i][0]-p.x,xy[i][1]-p.y)<38){visited.push({id:p.id,t:pts[i][0]});break;}}});
+  visited.sort(function(a,b){return a.t-b.t;});
+  return {dist:dist,walk:walk,start:pts.length?pts[0][0]:0,end:pts.length?pts[pts.length-1][0]:0,visited:visited,xy:xy};}
+function renderTrip(){var pts=trip.points,days=splitDays(pts),all=statsOf(pts);
+  document.getElementById("tripStats").innerHTML='<div><b>'+kmStat(all.walk)+'</b><span>yürüme</span></div><div><b>'+all.visited.length+'</b><span>gezilen yer</span></div><div><b>'+pts.length+'</b><span>konum noktası</span></div>';
+  var note="";if(!storeOK)note="Bu tarayıcı veriyi kalıcı saklayamıyor; kayıt sayfa kapanınca kaybolabilir. Düzenli yedek indirin. ";
+  note+="Konum, sayfa açıkken ve ekran açıkken her güncellemede kaydedilir (aynı yerde beklerken tekrar yazılmaz). Telefon kilitlenince tarayıcı konumu durdurur.";
+  document.getElementById("tripNote").textContent=note;
+  var h="";if(!days.length)h='<p class="sub">Henüz kayıt yok. Konumunuzu açtığınızda gezdiğiniz yerler burada gün gün birikir. Nasıl görüneceğini görmek için "Örnek günü oynat"a dokunun.</p>';
+  days.slice().reverse().forEach(function(d){var s=statsOf(d.pts);
+    h+='<div class="day"><div class="row"><strong>'+esc(dayLabel(d.key))+'</strong><span class="sub">'+hhmm(s.start*1000)+'–'+hhmm(s.end*1000)+'</span></div>';
+    h+='<div class="row"><span class="lmeta"><span class="mini">'+kmStat(s.walk)+' yürüme</span><span class="mini">'+d.pts.length+' nokta</span><span class="mini t">'+s.visited.length+' yer</span></span><button class="btn" data-act="play" data-day="'+d.key+'">Hızlı oynat</button></div>';
+    if(s.visited.length)h+='<div class="visited">'+s.visited.map(function(v){return hhmm(v.t*1000)+" "+esc(BYID[v.id].name);}).join(" → ")+'</div>';
+    h+='</div>';});
+  if(days.length>1)h='<button class="btn" data-act="play" data-day="all">Tüm geziyi hızlı oynat</button>'+h;
+  document.getElementById("days").innerHTML=h;updRecPill();}
+
+/* hızlı oynatma */
+var rp={on:false,pts:[],xy:[],ct:[],dur:0,pos:0,playing:false,raf:0,last:0,label:""};
+function startReplay(pts,label){if(pts.length<2){toast("Oynatmak için yeterli nokta yok.");return;}
+  stopReplay();var xy=pts.map(function(p){return P(p[1],p[2]);}),ct=[0];
+  for(var i=1;i<pts.length;i++){var dt=pts[i][0]-pts[i-1][0];ct.push(ct[i-1]+Math.max(1,Math.min(dt,180)));}
+  rp={on:true,pts:pts,xy:xy,ct:ct,dur:Math.min(60,Math.max(14,ct[ct.length-1]/90)),pos:0,playing:true,raf:0,last:performance.now(),label:label};
+  trackAll.setAttribute("points",xyAttr(xy));trackPlay.setAttribute("points","");rpDotG.setAttribute("visibility","visible");
+  document.getElementById("replaybar").classList.add("show");follow=false;goTo(fitBox(boxOfXY(xy,120)));rpLoop();}
+function rpRender(){var T=rp.pos*rp.ct[rp.ct.length-1],lo=0,hi=rp.ct.length-1;while(hi-lo>1){var mid=(lo+hi)>>1;if(rp.ct[mid]<=T)lo=mid;else hi=mid;}
+  var t=rp.ct[hi]>rp.ct[lo]?(T-rp.ct[lo])/(rp.ct[hi]-rp.ct[lo]):0,a=rp.xy[lo],b=rp.xy[hi],x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+  trackPlay.setAttribute("points",xyAttr(rp.xy.slice(0,lo+1).concat([[x,y]])));
+  for(var i=0;i<scalables.length;i++)if(scalables[i].dyn===rpDotG){scalables[i].x=x;scalables[i].y=y;}
+  var ts=(rp.pts[lo][0]+(rp.pts[hi][0]-rp.pts[lo][0])*t)*1000;document.getElementById("rpClock").textContent=hhmm(ts);
+  document.getElementById("rpSlider").value=Math.round(rp.pos*1000);document.getElementById("bRpPlay").textContent=rp.playing?"❚❚":"▶";apply();}
+function rpLoop(){cancelAnimationFrame(rp.raf);rp.last=performance.now();(function f(now){if(!rp.on)return;if(rp.playing){rp.pos=Math.min(1,rp.pos+(now-rp.last)/1000/rp.dur);if(rp.pos>=1)rp.playing=false;}rp.last=now;rpRender();if(rp.playing)rp.raf=requestAnimationFrame(f);})(rp.last);}
+function stopReplay(){rp.on=false;cancelAnimationFrame(rp.raf);trackAll.setAttribute("points",xyAttr(trip.points.map(function(p){return P(p[1],p[2]);})));trackPlay.setAttribute("points","");rpDotG.setAttribute("visibility","hidden");document.getElementById("replaybar").classList.remove("show");}
+document.getElementById("bRpPlay").addEventListener("click",function(){if(!rp.on)return;if(rp.pos>=1)rp.pos=0;rp.playing=!rp.playing;rpLoop();});
+document.getElementById("bRpClose").addEventListener("click",stopReplay);
+document.getElementById("rpSlider").addEventListener("input",function(){if(!rp.on)return;rp.playing=false;rp.pos=this.value/1000;rpRender();});
+function demoDay(){var R=ROUTES.r1,pts=[],t=Math.floor(Date.UTC(2026,0,1,9,30)/1000),prev=[HOTEL.x,HOTEL.y];
+  R.stops.forEach(function(id,si){var p=BYID[id],r=buildRoute(prev[0],prev[1],p);
+    for(var s=0;s<=r.total;s+=14){var q=pointAt(r,s),j=Math.sin(s*0.7+si)*3;var ll=unP(q[0]+j,q[1]-j);pts.push([t,+ll[0].toFixed(6),+ll[1].toFixed(6),8]);t+=11;}
+    t+=900+((si*397)%1500);prev=[p.x,p.y];});
+  return pts;}
+document.getElementById("bDemo").addEventListener("click",function(){startReplay(demoDay(),"Örnek gün");toast("Örnek gün: kaydınıza eklenmez.");});
+
+/* yedekleme */
+function gpx(points){var s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Edinburgh yürüme haritası" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Edinburgh gezisi</name>';
+  splitDays(points).forEach(function(d){s+="<trkseg>";d.pts.forEach(function(p){s+='<trkpt lat="'+p[1]+'" lon="'+p[2]+'"><time>'+new Date(p[0]*1000).toISOString()+'</time></trkpt>';});s+="</trkseg>";});
+  return s+"</trk></gpx>";}
+function download(name,text,type){try{var b=new Blob([text],{type:type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},1500);
+  toast("İndirme başlatıldı. İnmezse \"Panoya kopyala\"yı kullanın.");}catch(e){toast("İndirme yapılamadı; panoya kopyalayın.");}}
+document.getElementById("bGpx").addEventListener("click",function(){if(!trip.points.length){toast("Kayıt boş.");return;}download("edinburgh-gezi.gpx",gpx(trip.points),"application/gpx+xml");});
+document.getElementById("bJson").addEventListener("click",function(){if(!trip.points.length){toast("Kayıt boş.");return;}download("edinburgh-gezi-yedek.json",JSON.stringify(trip),"application/json");});
+document.getElementById("bCopy").addEventListener("click",function(){var ta=document.getElementById("copyArea"),txt=JSON.stringify(trip);ta.hidden=false;ta.value=txt;ta.select();
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast("Yedek panoya kopyalandı. Notlar uygulamasına yapıştırabilirsiniz.");}).catch(function(){toast("Kutudaki metni seçip elle kopyalayın.");});}else toast("Kutudaki metni seçip elle kopyalayın.");});
+document.getElementById("fImport").addEventListener("change",function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var txt=String(rd.result),add=[];
+    try{if(/^\s*</.test(txt)){var re=/<trkpt[^>]*lat="([-\d.]+)"[^>]*lon="([-\d.]+)"[^>]*>\s*(?:<ele>[^<]*<\/ele>\s*)?<time>([^<]+)<\/time>/g,m;while((m=re.exec(txt)))add.push([Math.round(Date.parse(m[3])/1000),+m[1],+m[2],10]);}
+      else{var o=JSON.parse(txt);add=(o.points||[]).filter(function(p){return Array.isArray(p)&&p.length>=3;});}}catch(e){toast("Dosya okunamadı.");return;}
+    var seen={};trip.points.forEach(function(p){seen[p[0]+","+p[1]]=1;});var n=0;add.forEach(function(p){if(!seen[p[0]+","+p[1]]){trip.points.push(p);n++;}});
+    trip.points.sort(function(a,b){return a[0]-b[0];});saveTrip();stopReplay();renderTrip();toast(n+" nokta eklendi.");};rd.readAsText(f);this.value="";});
+var clearArm=0;document.getElementById("bClear").addEventListener("click",function(){var b=this;if(!clearArm){clearArm=1;b.textContent="Emin misiniz? Tekrar dokunun";setTimeout(function(){clearArm=0;b.textContent="Kaydı sil";},4000);return;}
+  clearArm=0;b.textContent="Kaydı sil";trip.points=[];saveTrip();stopReplay();renderTrip();toast("Gezi kaydı silindi.");});
+
+/* ============ bilgi ============ */
+document.getElementById("infoBody").innerHTML=[
+ '<h2>Telefonda konumlu kullanmak</h2>',
+ '<p class="note">Bu sayfa Claude içinde açıldığında güvenlik gereği konum ve pusulaya erişemez. Mesafeler o zaman otelden ya da haritada seçtiğiniz noktadan hesaplanır. Canlı konum, navigasyon, bakış yönü ve gezi kaydı için aynı dosyayı kendi adresinizden açın:</p>',
+ '<ol><li>GitHub\'da yeni bir public repo açın (ör. <b>edinburgh</b>), bu sayfanın dosyasını <b>index.html</b> adıyla yükleyin.</li><li>Settings → Pages → Branch: <b>main</b> / root → Save. Bir dakika sonra adres hazır olur.</li><li>Adresi telefonda Safari veya Chrome ile açın, "Konumumu aç" ve pusula düğmesine dokunup izin verin.</li><li>Paylaş → <b>Ana Ekrana Ekle</b> ile uygulama gibi açılır.</li></ol>',
+ '<div class="warnbox">Tarayıcılar telefon kilitliyken konum vermez. Gezerken sayfayı açık tutun ve "Ekran açık kalsın"ı açın; pil tüketimi artar, yanınızda powerbank olsun. Gezi kaydı yalnızca o telefonun tarayıcısında durur: akşamları "Yedek indir" ile saklayın.</div>',
+ '<h2>Acil durum</h2>',
+ '<ul><li><b>999</b> veya <b>112</b>: polis, ambulans, itfaiye.</li><li><b>111</b> (NHS 24): acil olmayan sağlık danışma hattı, 7/24.</li><li>Eczacılar hafif rahatsızlıklarda ücretsiz danışmanlık verir (Boots, Princes St).</li></ul>',
+ '<h2>Haritanın dışında</h2>',
+ '<ul><li><b>Rosslyn Chapel</b> (Da Vinci Şifresi): Lothian 37 otobüsü, Princes St veya North Bridge\'den ~45-60 dk.</li><li><b>Craigmillar Kalesi</b> (Outlander): 33 otobüsü Princes St\'ten ~25 dk, duraktan ~15 dk yürüyüş.</li><li><b>Harry Potter</b>: filmler Edinburgh\'de çekilmedi; haritadaki sarı noktalar kitaplara ilham veren yerler.</li></ul>',
+ '<h2>Helal yemek notu</h2>',
+ '<p class="note">Helal bilgileri restoranların kendi açıklamalarından ve Zabihah topluluk kayıtlarından alındı. Kayıtlar eskiyebilir; siparişten önce mutlaka sorun.</p>'
+].join("");
+
+/* ============ olaylar ============ */
+document.getElementById("detail").addEventListener("click",function(e){var b=e.target.closest("[data-act=nav]");if(b){stopReplay();startNav([b.getAttribute("data-id")]);if(window.innerWidth<=860)wrap.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});}});
+document.getElementById("plans").addEventListener("click",function(e){var b=e.target.closest("button[data-act]");if(!b)return;var rk=b.getAttribute("data-r");
+  if(b.getAttribute("data-act")==="showplan"){stopNav();showPlan(rk);}else{stopReplay();startNav(ROUTES[rk].stops.slice());}
+  if(window.innerWidth<=860)wrap.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});});
+document.getElementById("days").addEventListener("click",function(e){var b=e.target.closest("[data-act=play]");if(!b)return;var key=b.getAttribute("data-day"),pts=key==="all"?trip.points:trip.points.filter(function(p){return dayKey(p[0]*1000)===key;});
+  stopNav();startReplay(pts,key);if(window.innerWidth<=860)wrap.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});});
+document.getElementById("filters").addEventListener("click",function(e){var b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.getAttribute("data-filter");renderFilters();
+  var vis=visibleIds();if(vis.indexOf(state.sel)<0)state.sel="hotel";renderAll();
+  if(state.filter!=="all"){var o=origin(),pts=vis.map(function(id){return [BYID[id].x,BYID[id].y];});pts.push([o.x,o.y]);goTo(fitBox(boxOfXY(pts,140)));}});
+document.getElementById("list").addEventListener("click",function(e){var b=e.target.closest("button[data-id]");if(b)select(b.getAttribute("data-id"),true);});
+document.getElementById("list").addEventListener("pointerover",function(e){var b=e.target.closest("button[data-id]");hover=b?b.getAttribute("data-id"):null;refreshLabels();});
+document.getElementById("list").addEventListener("pointerleave",function(){hover=null;refreshLabels();});
+document.querySelectorAll("[role=tab]").forEach(function(t){t.addEventListener("click",function(){state.tab=t.id.slice(2);
+  document.querySelectorAll("[role=tab]").forEach(function(x){x.setAttribute("aria-selected",String(x===t));});
+  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("show",p.id==="p-"+state.tab);});
+  if(state.tab==="near")renderList();if(state.tab==="plan")renderPlans();if(state.tab==="trip")renderTrip();});});
+document.getElementById("bZin").addEventListener("click",function(){zoomAt(1.5,cw/2,ch/2);});
+document.getElementById("bZout").addEventListener("click",function(){zoomAt(1/1.5,cw/2,ch/2);});
+document.getElementById("bCenter").addEventListener("click",function(){follow=false;document.getElementById("bLocate").classList.remove("on");viewCenter();});
+document.getElementById("bLocate").addEventListener("click",function(){if(!me||me.manual){if(gpsState==="denied")toast(EMBEDDED?"Claude içinde konum çalışmaz; Bilgi sekmesine bakın.":"Konum izni yok; tarayıcı ayarlarından izin verin.",5000);startGPS();return;}follow=true;this.classList.add("on");centerOn(me.x,me.y,Math.min(vb.w,narrow()?520:800));});
+document.getElementById("bPick").addEventListener("click",function(){picking=!picking;svg.classList.toggle("picking",picking);this.classList.toggle("on",picking);if(picking)toast("Bulunduğunuz yere haritada dokunun.");});
+
+var ptrs=new Map(),downT=null,downXY=null,moved=false;
+function rel(e){var r=svg.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+svg.addEventListener("pointerdown",function(e){try{svg.setPointerCapture(e.pointerId);}catch(x){}ptrs.set(e.pointerId,rel(e));
+  if(ptrs.size===1){var m=e.target.closest&&e.target.closest(".mk");downT=m?m.getAttribute("data-id"):null;downXY=rel(e);moved=false;}else downT=null;svg.classList.add("dragging");});
+svg.addEventListener("pointermove",function(e){if(!ptrs.has(e.pointerId))return;var prev=ptrs.get(e.pointerId),cur=rel(e);if(anim){cancelAnimationFrame(anim);anim=null;}
+  if(ptrs.size===1){if(downXY&&Math.hypot(cur[0]-downXY[0],cur[1]-downXY[1])>6){moved=true;if(follow){follow=false;document.getElementById("bLocate").classList.remove("on");}}
+    if(moved){vb.x-=(cur[0]-prev[0])*k;vb.y-=(cur[1]-prev[1])*k;apply();}}
+  else if(ptrs.size===2){moved=true;var other=null;ptrs.forEach(function(v,id){if(id!==e.pointerId)other=v;});
+    var d0=Math.hypot(prev[0]-other[0],prev[1]-other[1]),d1=Math.hypot(cur[0]-other[0],cur[1]-other[1]);if(d0>0)zoomAt(d1/d0,(cur[0]+other[0])/2,(cur[1]+other[1])/2);}
+  ptrs.set(e.pointerId,cur);});
+function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(ptrs.size===0){svg.classList.remove("dragging");
+    if(!moved&&picking&&downXY){var ux=vb.x+downXY[0]*k,uy=vb.y+downXY[1]*k,ll=unP(ux,uy);me={lat:ll[0],lon:ll[1],x:ux,y:uy,acc:0,ts:Date.now(),manual:true};
+      picking=false;svg.classList.remove("picking");document.getElementById("bPick").classList.remove("on");drawMe();renderAll();if(nav)computeNavRoute(false),updateNavUI();toast("Konum elle ayarlandı.");}
+    else if(!moved&&downT)select(downT,false);
+    downT=null;downXY=null;}}
+svg.addEventListener("pointerup",endPtr);svg.addEventListener("pointercancel",endPtr);
+svg.addEventListener("wheel",function(e){e.preventDefault();var p=rel(e);zoomAt(Math.exp(-e.deltaY*0.0016),p[0],p[1]);},{passive:false});
+new ResizeObserver(function(){var oldK=k,cx=vb.x+vb.w/2,cy=vb.y+(vb.w*ch/cw)/2;measure();vb.w=oldK*cw;vb.x=cx-vb.w/2;vb.y=cy-(vb.w*ch/cw)/2;apply();}).observe(wrap);
+
+/* ============ başlat ============ */
+loadTrip();measure();renderFilters();viewCenter(true);
+trackAll.setAttribute("points",xyAttr(trip.points.map(function(p){return P(p[1],p[2]);})));
+renderAll();updRecPill();
+window.__edi={buildRoute:buildRoute,BYID:BYID,snap:snap,EG:EG,NID:NID,NX:NX,NY:NY,P:P,unP:unP,state:state,get nav(){return nav;},get me(){return me;},trip:function(){return trip;}};
+})();
+</script>
+</body>
+</html>
